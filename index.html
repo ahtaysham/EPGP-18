@@ -121,7 +121,8 @@ const TRACKS={0:{c:'#b18a43',bg:'#fff7e6',emoji:'⭐',name:'Common Subjects'},1:
 const COURSE_KEY=r=>`${r.track}|${r.code}|${r.course}|${r.faculty}`;
 const uniqueCourses=[...new Map(SCHEDULE.map(r=>[COURSE_KEY(r),r])).values()];
 const courseId=r=>`${r.track}|${r.code}|${r.course}`;
- courseMeta.push(
+const courseMeta=[...new Map(SCHEDULE.map(r=>[courseId(r),{...r,faculties:[...new Set(SCHEDULE.filter(x=>courseId(x)===courseId(r)).map(x=>x.faculty))],sessions:SCHEDULE.filter(x=>courseId(x)===courseId(r)).length}])).values()];
+courseMeta.push(
  {track:0,code:'LCA',course:'Leadership and Cost Accountability',faculties:[],sessions:0,batch:'EPGP-18'},
  {track:0,code:'IB',course:'International Business',faculties:[],sessions:0,batch:'EPGP-18'},
  {track:0,code:'BPP',course:'Business Project Plan',faculties:[],sessions:0,batch:'EPGP-18'}
