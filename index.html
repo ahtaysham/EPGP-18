@@ -127,7 +127,7 @@ courseMeta.push(
  {track:0,code:'IB',course:'International Business',faculties:[],sessions:0,batch:'EPGP-18'},
  {track:0,code:'BPP',course:'Business Project Plan',faculties:[],sessions:0,batch:'EPGP-18'}
 );
-const defaults=['1|EMM-019|Strategic const defaults=[];
+const defaults=[];
 let selected=JSON.parse(localStorage.getItem('iimk_selected')||'null')||defaults.filter(id=>courseMeta.some(c=>courseId(c)===id));
  const commonSubjectIds=['0|LCA|Leadership and Cost Accountability','0|IB|International Business','0|BPP|Business Project Plan'];
  selected=[...new Set([...selected,...commonSubjectIds])];
