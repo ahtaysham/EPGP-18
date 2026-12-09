@@ -429,4 +429,194 @@ window.epChatNewGroup=async function(){
 };
 })();
 </script>
+ 
+<style>
+#learningHub .panel{background:#fff;border:1px solid var(--line);border-radius:15px;padding:18px;margin:14px 0}
+#learningHub .hub-note{font-size:12px;color:var(--muted);line-height:1.5}
+#learningHub .hub-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#learningHub input,#learningHub select,#learningHub textarea{width:100%;padding:11px;border:1px solid var(--line);border-radius:9px;margin:5px 0 12px;background:#fff;color:var(--ink)}
+#learningHub label{font-size:11px;font-weight:700}
+#learningHub .hub-resource{border:1px solid var(--line);border-radius:11px;padding:13px;margin:9px 0}
+#learningHub .hub-resource b{font-size:13px}
+#learningHub .hub-resource small{display:block;color:var(--muted);margin:5px 0}
+@media(max-width:600px){#learningHub .hub-grid{grid-template-columns:1fr}}
+</style>
+
+<script>
+(function(){
+if(document.getElementById('learningHub'))return;
+
+const nav=document.querySelector('.nav button[data-view="community"]');
+if(nav){
+ const b=document.createElement('button');
+ b.dataset.view='learningHub';
+ b.innerHTML='<span class="ico">📚</span><span class="navtxt">Learning Hub</span>';
+ nav.parentNode.insertBefore(b,nav.nextSibling);
+ b.onclick=()=>window.showLearningHub();
+}
+
+const main=document.querySelector('main.main');
+if(!main)return;
+
+const view=document.createElement('section');
+view.className='view';
+view.id='learningHub';
+view.innerHTML=`
+ <div class="hero">
+  <span class="tag">EPGP-18 ACADEMIC LIBRARY</span>
+  <h2>Learning Hub</h2>
+  <p>Share course material, access class resources and build a common learning library.</p>
+ </div>
+ <div class="panel">
+  <h3>📤 Upload study material</h3>
+  <p class="hub-note">All authenticated EPGP-18 students can contribute course resources. Maximum file size: 25 MB.</p>
+  <label>Course</label>
+  <select id="hubCourse"><option value="">Loading courses…</option></select>
+  <label>Resource type</label>
+  <select id="hubType">
+   <option value="lecture_ppt">Lecture PPT</option>
+   <option value="ebook">E-book</option>
+   <option value="course_outline">Course outline</option>
+   <option value="class_notes">Class notes</option>
+   <option value="reading">Reading material</option>
+   <option value="assignment">Assignment</option>
+   <option value="other">Other</option>
+  </select>
+  <label>Title</label>
+  <input id="hubTitle" maxlength="200" placeholder="e.g. Week 1 - Introduction">
+  <label>Description (optional)</label>
+  <textarea id="hubDescription" rows="2" placeholder="Brief description"></textarea>
+  <label>Select file</label>
+  <input id="hubFile" type="file" accept=".pdf,.ppt,.pptx,.doc,.docx,.epub,.xls,.xlsx,.png,.jpg,.jpeg">
+  <button class="btn" id="hubUpload" onclick="hubUploadResource()">Upload resource</button>
+  <p class="hub-note" id="hubStatus">Sign in using your @iimk.ac.in account to upload.</p>
+ </div>
+ <div class="panel">
+  <h3>📖 Shared course library</h3>
+  <input id="hubSearch" placeholder="Search resources…" oninput="hubRenderResources()">
+  <select id="hubFilter" onchange="hubRenderResources()"><option value="">All courses</option></select>
+  <div id="hubResources" class="hub-note">Sign in to view shared resources.</div>
+ </div>
+ <div class="panel">
+  <h3>✨ AI Study Studio</h3>
+  <p class="hub-note">AI summaries, topic explanations, revision notes and practice questions will be enabled in the next stage. Planned limit: 10 requests per student per day.</p>
+  <span class="pill">OpenAI integration — coming next</span>
+ </div>`;
+main.appendChild(view);
+
+let hubRows=[];
+
+window.showLearningHub=async function(){
+ document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id==='learningHub'));
+ document.querySelectorAll('.nav button[data-view]').forEach(x=>x.classList.toggle('active',x.dataset.view==='learningHub'));
+ document.getElementById('pageTitle').textContent='EPGP-18 Learning Hub';
+ window.scrollTo(0,0);
+ await hubLoad();
+};
+
+async function hubReady(){
+ if(!window.supabase)return false;
+ if(!cloud)cloud=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
+ const {data,error}=await cloud.auth.getSession();
+ if(error)throw error;
+ cloudUser=data.session?.user||null;
+ if(!cloudUser||!cloudUser.email?.toLowerCase().endsWith('@iimk.ac.in'))return false;
+ return true;
+}
+
+function hubMessage(s){document.getElementById('hubStatus').textContent=s}
+
+async function hubLoad(){
+ try{
+  if(!await hubReady()){
+   hubMessage('Please sign in with your @iimk.ac.in account in Cohort Directory & Login.');
+   document.getElementById('hubResources').textContent='Sign in required.';
+   return;
+  }
+  const courses=[...new Map(courseMeta.map(c=>[courseId(c),c])).values()];
+  const opts=courses.map(c=>`<option value="${hubEscape(courseId(c))}">${hubEscape(c.code+' — '+c.course)}</option>`).join('');
+  document.getElementById('hubCourse').innerHTML='<option value="">Choose course</option>'+opts;
+  document.getElementById('hubFilter').innerHTML='<option value="">All courses</option>'+opts;
+  await hubFetchResources();
+ }catch(e){hubMessage('Unable to load Learning Hub: '+e.message)}
+}
+
+function hubEscape(v){
+ return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+async function hubFetchResources(){
+ const {data,error}=await cloud.from('learning_resources')
+ .select('id,course_id,course_code,course_name,title,description,resource_type,file_name,file_size_bytes,created_at')
+ .eq('status','active').order('created_at',{ascending:false}).limit(200);
+ if(error)throw error;
+ hubRows=data||[];
+ hubRenderResources();
+}
+
+window.hubRenderResources=function(){
+ const q=document.getElementById('hubSearch').value.toLowerCase();
+ const f=document.getElementById('hubFilter').value;
+ const rows=hubRows.filter(r=>(!f||r.course_id===f)&&(!q||(r.title+' '+(r.description||'')+' '+(r.course_name||'')).toLowerCase().includes(q)));
+ document.getElementById('hubResources').innerHTML=rows.map(r=>`
+  <div class="hub-resource">
+   <b>${hubEscape(r.title)}</b>
+   <small>${hubEscape(r.course_code||'')} · ${hubEscape(r.course_name||'')} · ${hubEscape(r.resource_type.replaceAll('_',' '))}</small>
+   <small>${hubEscape(r.file_name)} · ${(r.file_size_bytes/1048576).toFixed(2)} MB</small>
+   <button class="btn small" onclick="hubDownloadResource('${r.id}')">Download</button>
+  </div>`).join('')||'<p>No resources found. Be the first to contribute.</p>';
+};
+
+window.hubUploadResource=async function(){
+ const btn=document.getElementById('hubUpload');
+ try{
+  if(!await hubReady()){hubMessage('Please sign in first.');return}
+  const course=document.getElementById('hubCourse').value;
+  const title=document.getElementById('hubTitle').value.trim();
+  const description=document.getElementById('hubDescription').value.trim();
+  const type=document.getElementById('hubType').value;
+  const file=document.getElementById('hubFile').files[0];
+  if(!course||!title||!file){hubMessage('Choose a course, enter a title and select a file.');return}
+  if(file.size>25*1024*1024){hubMessage('File exceeds the 25 MB limit.');return}
+  const allowed=['pdf','ppt','pptx','doc','docx','epub','xls','xlsx','png','jpg','jpeg'];
+  const ext=(file.name.split('.').pop()||'').toLowerCase();
+  if(!allowed.includes(ext)){hubMessage('This file type is not supported.');return}
+  btn.disabled=true;hubMessage('Uploading file…');
+  const c=courseMeta.find(x=>courseId(x)===course);
+  const path=cloudUser.id+'/'+crypto.randomUUID()+'_'+file.name.replace(/[^a-zA-Z0-9._-]/g,'_');
+  const {error:upErr}=await cloud.storage.from('epgp-learning-library').upload(path,file,{upsert:false,contentType:file.type||'application/octet-stream'});
+  if(upErr)throw upErr;
+  const {error:dbErr}=await cloud.from('learning_resources').insert({
+   course_id:course,course_code:c?.code||'',course_name:c?.course||'',
+   title,description,resource_type:type,file_name:file.name,
+   mime_type:file.type||null,file_size_bytes:file.size,
+   storage_path:path,uploaded_by:cloudUser.id
+  });
+  if(dbErr){
+   await cloud.storage.from('epgp-learning-library').remove([path]);
+   throw dbErr;
+  }
+  document.getElementById('hubTitle').value='';
+  document.getElementById('hubDescription').value='';
+  document.getElementById('hubFile').value='';
+  hubMessage('Upload successful.');
+  await hubFetchResources();
+ }catch(e){hubMessage('Upload failed: '+e.message)}
+ finally{btn.disabled=false}
+};
+
+window.hubDownloadResource=async function(id){
+ try{
+  if(!await hubReady()){hubMessage('Please sign in first.');return}
+  const r=hubRows.find(x=>x.id===id);if(!r)return;
+  const {data,error}=await cloud.from('learning_resources').select('storage_path').eq('id',id).single();
+  if(error)throw error;
+  const {data:link,error:se}=await cloud.storage.from('epgp-learning-library').createSignedUrl(data.storage_path,120);
+  if(se)throw se;
+  window.open(link.signedUrl,'_blank','noopener');
+ }catch(e){hubMessage('Download failed: '+e.message)}
+};
+})();
+</script>
+
 </body></html>
