@@ -117,16 +117,23 @@ const SUPABASE_URL = "https://wkouqhuxuvifkobtzgak.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_wwfhNwec0dW_f7pPHlAthw_tbtfNJZg";
 let cloud = null, cloudUser = null, cloudProfile = null, cloudEnrollments = [], cloudProfiles = [], activeCloudTrack = 1, cloudChannel = null;
 const cloudConfigured = () => !!(window.supabase && SUPABASE_URL.startsWith("https://") && !SUPABASE_URL.includes("PASTE_") && SUPABASE_PUBLISHABLE_KEY.startsWith("sb_publishable_"));
-const TRACKS={1:{c:'#3977c9',bg:'#eaf2ff',emoji:'🔵',name:'Track 1'},2:{c:'#169b83',bg:'#e7f7f2',emoji:'🟢',name:'Track 2'},3:{c:'#9061c7',bg:'#f2ebfb',emoji:'🟣',name:'Track 3'},4:{c:'#d18a35',bg:'#fff3e3',emoji:'🟠',name:'Track 4'},5:{c:'#d45e78',bg:'#fff0f3',emoji:'🔴',name:'Track 5'}};
+const TRACKS={0:{c:'#b18a43',bg:'#fff7e6',emoji:'⭐',name:'Common Subjects'},1:{c:'#3977c9',bg:'#eaf2ff',emoji:'🔵',name:'Track 1'},2:{c:'#169b83',bg:'#e7f7f2',emoji:'🟢',name:'Track 2'},3:{c:'#9061c7',bg:'#f2ebfb',emoji:'🟣',name:'Track 3'},4:{c:'#d18a35',bg:'#fff3e3',emoji:'🟠',name:'Track 4'},5:{c:'#d45e78',bg:'#fff0f3',emoji:'🔴',name:'Track 5'}};
 const COURSE_KEY=r=>`${r.track}|${r.code}|${r.course}|${r.faculty}`;
 const uniqueCourses=[...new Map(SCHEDULE.map(r=>[COURSE_KEY(r),r])).values()];
 const courseId=r=>`${r.track}|${r.code}|${r.course}`;
-const courseMeta=[...new Map(SCHEDULE.map(r=>[courseId(r),{...r,faculties:[...new Set(SCHEDULE.filter(x=>courseId(x)===courseId(r)).map(x=>x.faculty))],sessions:SCHEDULE.filter(x=>courseId(x)===courseId(r)).length}])).values()];
+ courseMeta.push(
+ {track:0,code:'LCA',course:'Leadership and Cost Accountability',faculties:[],sessions:0,batch:'EPGP-18'},
+ {track:0,code:'IB',course:'International Business',faculties:[],sessions:0,batch:'EPGP-18'},
+ {track:0,code:'BPP',course:'Business Project Plan',faculties:[],sessions:0,batch:'EPGP-18'}
+);
 const defaults=['1|EMM-019|Strategic Marketing','3|EIS-001|Artificial Intelligence for Business','1|EMM-005|Integrated Marketing Communications - Section A','3|ESM-009|Strategy Implementation - Section A'];
 let selected=JSON.parse(localStorage.getItem('iimk_selected')||'null')||defaults.filter(id=>courseMeta.some(c=>courseId(c)===id));
+ const commonSubjectIds=['0|LCA|Leadership and Cost Accountability','0|IB|International Business','0|BPP|Business Project Plan'];
+ selected=[...new Set([...selected,...commonSubjectIds])];
 let events=JSON.parse(localStorage.getItem('iimk_events')||'[]'),students=JSON.parse(localStorage.getItem('iimk_students')||'[]');
 let monthCursor=new Date(2026,11,1);
 const $=id=>document.getElementById(id),save=()=>{localStorage.setItem('iimk_selected',JSON.stringify(selected));localStorage.setItem('iimk_events',JSON.stringify(events));localStorage.setItem('iimk_students',JSON.stringify(students));};
+ save();
 const fmtDate=s=>new Date(s+'T12:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'});
 function toast(s){$('toast').textContent=s;$('toast').style.display='block';setTimeout(()=>$('toast').style.display='none',2400)}
 function showView(id){document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id===id));document.querySelectorAll('.nav button[data-view]').forEach(x=>x.classList.toggle('active',x.dataset.view===id));const titles={dashboard:'Your Quarter V at a glance',courses:'Explore your Quarter V subjects',calendarView:'My personalised calendar',events:'Events & academic reminders',students:'Student directory'};$('pageTitle').textContent=titles[id];if(id==='calendarView')renderCalendar();if(id==='events')renderEvents();if(id==='students')renderStudents();if(id==='courses')renderCourses();if(id==='community')initCommunity();window.scrollTo(0,0)}
