@@ -284,4 +284,149 @@ if(window.supabase){/* SDK loaded */}
 function init(){populateCourseSelects();renderDashboard();renderCourses();renderCalendar();renderEvents();renderStudents()}
 init();
 if(cloudConfigured()){cloud=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);cloud.auth.onAuthStateChange((_event,session)=>{cloudUser=session?.user||null;renderAuthState();if(cloudUser){loadMyCloudProfile();loadCohortDirectory().then(()=>{const pending=sessionStorage.getItem('epgp18_pending_course');if(pending){const c=courseMeta.find(x=>courseId(x)===pending);if(c){$('rosterTrack').value=String(c.track);$('rosterCourse').value=pending;}sessionStorage.removeItem('epgp18_pending_course');renderCloudRoster();}});subscribeCloud();}});}
-</script><script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script></body></html>
+</script><script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<style>
+#epChatFab{position:fixed;right:18px;bottom:22px;z-index:9998;background:#101b35;color:white;border:0;border-radius:30px;padding:14px 20px;font-weight:700;box-shadow:0 5px 20px #0004}
+#epChatPanel{display:none;position:fixed;z-index:9999;right:12px;bottom:82px;width:min(390px,calc(100vw - 24px));height:min(600px,calc(100dvh - 115px));background:white;border:1px solid #ddd;border-radius:18px;box-shadow:0 12px 40px #0004;overflow:hidden;color:#17233d;font:14px Arial,sans-serif}
+#epChatPanel *{box-sizing:border-box}
+#epChatHead{background:#101b35;color:white;padding:14px;display:flex;justify-content:space-between;align-items:center}
+#epChatBody{height:calc(100% - 55px);display:flex;flex-direction:column}
+#epChatTools{padding:10px;border-bottom:1px solid #eee;display:flex;gap:6px;flex-wrap:wrap}
+#epChatTools button,#epChatSend{border:0;border-radius:8px;padding:9px;background:#eaf0f8;color:#17233d;font-weight:600}
+#epChatList{overflow:auto;max-height:145px;border-bottom:1px solid #eee}
+.epChatItem{padding:10px 13px;border-bottom:1px solid #f0f0f0;cursor:pointer}
+.epChatItem:active{background:#eef3fa}
+#epChatMessages{flex:1;overflow:auto;padding:12px;background:#f6f8fb}
+.epBubble{max-width:85%;padding:9px 11px;border-radius:12px;margin:7px 0;background:white;box-shadow:0 1px 3px #0001;overflow-wrap:anywhere}
+.epMine{margin-left:auto;background:#e4f2ff}
+.epSmall{font-size:11px;color:#68758a;margin-bottom:4px}
+#epChatComposer{display:flex;gap:7px;padding:9px;border-top:1px solid #eee}
+#epChatInput{min-width:0;flex:1;border:1px solid #ccd3df;border-radius:9px;padding:10px;font:14px Arial}
+#epChatSend{background:#101b35;color:white}
+#epChatStatus{padding:7px 12px;font-size:12px;color:#657188}
+</style>
+
+<button id="epChatFab" onclick="epChatToggle()">💬 Messages</button>
+<div id="epChatPanel">
+  <div id="epChatHead">
+    <b>EPGP-18 Messages</b>
+    <button onclick="epChatToggle()" style="background:none;border:0;color:white;font-size:22px">×</button>
+  </div>
+  <div id="epChatBody">
+    <div id="epChatTools">
+      <button onclick="epChatNewDirect()">＋ Private chat</button>
+      <button onclick="epChatNewGroup()">＋ Course group</button>
+      <button onclick="epChatRefresh()">↻ Refresh</button>
+    </div>
+    <div id="epChatStatus">Checking your sign-in…</div>
+    <div id="epChatList"></div>
+    <div id="epChatMessages"><div style="color:#758096">Select a conversation to view messages.</div></div>
+    <div id="epChatComposer">
+      <input id="epChatInput" maxlength="4000" placeholder="Write a message…" onkeydown="if(event.key==='Enter')epChatSend()">
+      <button id="epChatSend" onclick="epChatSend()">Send</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+let activeId=null, chatChannel=null, chatBusy=false;
+const el=id=>document.getElementById(id);
+const status=t=>{el('epChatStatus').textContent=t};
+const safe=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+window.epChatToggle=async function(){
+ const p=el('epChatPanel');
+ p.style.display=p.style.display==='block'?'none':'block';
+ if(p.style.display==='block')await epChatRefresh();
+};
+async function clientReady(){
+ if(!window.supabase){status('Supabase library is not available.');return false}
+ if(!cloud)cloud=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
+ const {data,error}=await cloud.auth.getSession();
+ if(error){status(error.message);return false}
+ cloudUser=data.session?.user||null;
+ if(!cloudUser){status('Please sign in with your @iimk.ac.in email in Cohort Directory & Login first.');return false}
+ if(!cloudUser.email?.toLowerCase().endsWith('@iimk.ac.in')){status('Only IIMK student accounts can use cohort chat.');return false}
+ return true;
+}
+window.epChatRefresh=async function(){
+ if(chatBusy)return;chatBusy=true;
+ try{
+  if(!await clientReady())return;
+  const {data:mem,error:merr}=await cloud.from('chat_members').select('conversation_id').eq('user_id',cloudUser.id);
+  if(merr){status('Could not load chats: '+merr.message);return}
+  const ids=(mem||[]).map(x=>x.conversation_id);
+  if(!ids.length){el('epChatList').innerHTML='<div class="epChatItem">No conversations yet. Start a private chat or course group.</div>';status('Signed in as '+cloudUser.email);return}
+  const {data:convs,error}=await cloud.from('chat_conversations').select('id,title,conversation_type,course_id,created_at').in('id',ids).order('created_at',{ascending:false});
+  if(error){status('Could not load conversations: '+error.message);return}
+  el('epChatList').innerHTML=(convs||[]).map(c=>`<div class="epChatItem" onclick="epChatOpen('${c.id}')"><b>${safe(c.title||'Conversation')}</b><div class="epSmall">${c.conversation_type==='course'?'📚 Course group':'🔒 Private chat'}</div></div>`).join('')||'No conversations yet.';
+  status('Signed in as '+cloudUser.email);
+ }catch(e){status(e.message||'Unable to load chats')}
+ finally{chatBusy=false}
+};
+window.epChatOpen=async function(id){
+ activeId=id;
+ if(chatChannel){await cloud.removeChannel(chatChannel);chatChannel=null}
+ const {data:rows,error}=await cloud.from('chat_messages').select('id,sender_id,body,created_at').eq('conversation_id',id).is('deleted_at',null).order('created_at',{ascending:true}).limit(150);
+ if(error){status('Unable to open messages: '+error.message);return}
+ epChatRender(rows||[]);
+ chatChannel=cloud.channel('ep-chat-'+id)
+ .on('postgres_changes',{event:'INSERT',schema:'public',table:'chat_messages',filter:'conversation_id=eq.'+id},payload=>{
+  const msg=payload.new;
+  const box=el('epChatMessages');
+  if(!box.querySelector('[data-msg="'+msg.id+'"]')){
+   const mine=msg.sender_id===cloudUser.id;
+   box.insertAdjacentHTML('beforeend',`<div class="epBubble ${mine?'epMine':''}" data-msg="${msg.id}"><div class="epSmall">${mine?'You':'Classmate'}</div>${safe(msg.body)}</div>`);
+   box.scrollTop=box.scrollHeight;
+  }
+ }).subscribe();
+};
+function epChatRender(rows){
+ el('epChatMessages').innerHTML=rows.map(m=>`<div class="epBubble ${m.sender_id===cloudUser.id?'epMine':''}" data-msg="${m.id}"><div class="epSmall">${m.sender_id===cloudUser.id?'You':'Classmate'} · ${new Date(m.created_at).toLocaleString()}</div>${safe(m.body)}</div>`).join('')||'<div style="color:#758096">No messages yet. Say hello!</div>';
+ el('epChatMessages').scrollTop=el('epChatMessages').scrollHeight;
+}
+window.epChatSend=async function(){
+ const body=el('epChatInput').value.trim();
+ if(!body||!activeId)return;
+ if(!await clientReady())return;
+ el('epChatSend').disabled=true;
+ const {error}=await cloud.from('chat_messages').insert({conversation_id:activeId,sender_id:cloudUser.id,body});
+ el('epChatSend').disabled=false;
+ if(error){status('Message not sent: '+error.message);return}
+ el('epChatInput').value='';
+ const {data}=await cloud.from('chat_messages').select('id,sender_id,body,created_at').eq('conversation_id',activeId).is('deleted_at',null).order('created_at',{ascending:true}).limit(150);
+ if(data)epChatRender(data);
+};
+window.epChatNewDirect=async function(){
+ if(!await clientReady())return;
+ const {data:people,error}=await cloud.from('cohort_profiles').select('id,full_name,roll_number').neq('id',cloudUser.id).order('full_name');
+ if(error){status(error.message);return}
+ if(!people?.length){status('No other cohort profiles are available yet.');return}
+ const choice=prompt('Enter the classmate number:\n'+people.map((p,i)=>(i+1)+'. '+p.full_name+(p.roll_number?' · '+p.roll_number:'')).join('\n'));
+ const n=Number(choice),person=people[n-1];
+ if(!person||!Number.isInteger(n)){status('No classmate selected.');return}
+ const {data:conv,error:ce}=await cloud.from('chat_conversations').insert({conversation_type:'direct',title:person.full_name,created_by:cloudUser.id}).select().single();
+ if(ce){status('Could not create private chat: '+ce.message);return}
+ const {error:me}=await cloud.from('chat_members').insert([{conversation_id:conv.id,user_id:cloudUser.id},{conversation_id:conv.id,user_id:person.id}]);
+ if(me){status('Chat created, but membership setup failed: '+me.message);return}
+ await epChatRefresh();await epChatOpen(conv.id);
+};
+window.epChatNewGroup=async function(){
+ if(!await clientReady())return;
+ const {data:enrol,error}=await cloud.from('course_enrollments').select('course_id,course_name,track,course_code').eq('user_id',cloudUser.id);
+ if(error){status(error.message);return}
+ const courses=[...new Map((enrol||[]).map(x=>[x.course_id,x])).values()];
+ if(!courses.length){status('Save your course enrolments in your cohort profile first.');return}
+ const choice=prompt('Choose your enrolled course number:\n'+courses.map((c,i)=>(i+1)+'. '+(c.course_name||c.course_id)).join('\n'));
+ const n=Number(choice),course=courses[n-1];
+ if(!course||!Number.isInteger(n)){status('No course selected.');return}
+ const title=course.course_name||course.course_id;
+ const {data:conv,error:ce}=await cloud.from('chat_conversations').insert({conversation_type:'course',title:title,course_id:course.course_id,created_by:cloudUser.id}).select().single();
+ if(ce){status('Could not create course group: '+ce.message);return}
+ const {error:me}=await cloud.from('chat_members').insert({conversation_id:conv.id,user_id:cloudUser.id});
+ if(me){status('Group created, but joining failed: '+me.message);return}
+ await epChatRefresh();await epChatOpen(conv.id);
+};
+})();
+</script>
+</body></html>
