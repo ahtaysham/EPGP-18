@@ -189,7 +189,7 @@ async function verifyEmailOtp(){
  if(!cloud){if(!cloudConfigured()){toast('Cloud sign-in is not configured');return}cloud=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY)}
  const email=$('authEmail').value.trim().toLowerCase(),token=$('authToken').value.trim();
  if(!/^[^\s@]+@iimk\.ac\.in$/.test(email)){toast('Enter your official @iimk.ac.in email');return}
- if(!/^\d{6}$/.test(token)){toast('Enter the 6-digit OTP from your email');return}
+ if(!/^\d{8}$/.test(token)){toast('Enter the 8-digit OTP from your email');return}
  const {data,error}=await cloud.auth.verifyOtp({email,token,type:'email'});
  if(error){toast(error.message);return}
  cloudUser=data.user||data.session?.user||null;renderAuthState();
