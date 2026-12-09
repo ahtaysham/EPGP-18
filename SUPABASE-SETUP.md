@@ -38,3 +38,8 @@ The page checks the email domain before requesting an OTP, but frontend checks a
 - Students must sign in before any roster names/profile details are displayed.
 - Students can edit their own profile and course enrolments.
 - Mobile numbers are stored separately and remain private to the account owner.
+
+
+## Professional profile fields (V2 update)
+
+Apply `supabase/migrations/202612090001_add_professional_profile_fields.sql` in the SQL Editor of project `wkouqhuxuvifkobtzgak` (or run the equivalent migration through Supabase). This adds optional professional profile fields to `public.cohort_profiles`. Do not run it against the legacy Supabase project.
