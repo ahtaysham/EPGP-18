@@ -147,6 +147,68 @@ function toggleCourse(enc){let id=decodeURIComponent(enc);selected=selected.incl
 function selectTrack(){document.querySelectorAll('.coursecard').forEach(card=>{let title=card.querySelector('.code').textContent;let c=courseMeta.find(x=>`${x.code} · ${TRACKS[x.track].emoji} ${TRACKS[x.track].name}`===title);if(c&&!selected.includes(courseId(c)))selected.push(courseId(c))});save();renderCourses();renderDashboard();populateCourseSelects();toast('Visible courses selected')}
 function clearSelection(){selected=[];save();renderCourses();renderDashboard();renderCalendar();toast('Course selection cleared')}
 function selectedSessions(){return SCHEDULE.filter(r=>selected.includes(`${r.track}|${r.code}|${r.course}`))}
+function exportClassCalendar(){
+  const sessions = selectedSessions();
+  if(!sessions.length){
+    toast('Please select courses before exporting.');
+    return;
+  }
+
+  const esc = v => String(v || '').replace(/\\/g,'\\\\').replace(/\n/g,'\\n').replace(/,/g,'\\,').replace(/;/g,'\\;');
+
+  const time = v => {
+    const m = v.trim().match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i);
+    if(!m) return null;
+    let h = Number(m[1]) % 12;
+    if(m[3].toUpperCase() === 'PM') h += 12;
+    return String(h).padStart(2,'0') + m[2] + '00';
+  };
+
+  const stamp = new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,'');
+  const items = sessions.map((r,i) => {
+    const t = r.time.split(/\s*-\s*/);
+    const start = time(t[0]), end = time(t[1]);
+    if(!start || !end) return '';
+    const d = r.date.replace(/-/g,'');
+    return [
+      'BEGIN:VEVENT',
+      `UID:${esc(r.code)}-${d}-${i}@epgp18`,
+      `DTSTAMP:${stamp}Z`,
+      `DTSTART;TZID=Asia/Kolkata:${d}T${start}`,
+      `DTEND;TZID=Asia/Kolkata:${d}T${end}`,
+      `SUMMARY:${esc(r.course)} (${esc(r.code)})`,
+      `DESCRIPTION:${esc('Faculty: '+r.faculty+' | EPGP-18')}`,
+      'END:VEVENT'
+    ].join('\r\n');
+  }).filter(Boolean);
+
+  if(!items.length){
+    toast('Could not read class timings.');
+    return;
+  }
+
+  const ics = [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//EPGP-18//Academic Calendar//EN',
+    'CALSCALE:GREGORIAN',
+    'METHOD:PUBLISH',
+    'X-WR-CALNAME:EPGP-18 Class Schedule',
+    'X-WR-TIMEZONE:Asia/Kolkata',
+    ...items,
+    'END:VCALENDAR'
+  ].join('\r\n');
+
+  const url = URL.createObjectURL(new Blob([ics],{type:'text/calendar;charset=utf-8'}));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'EPGP18-My-Class-Schedule.ics';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+  toast(items.length+' classes exported successfully.');
+}
 function renderDashboard(){ $('statCourses').textContent=courseMeta.length;$('statSessions').textContent=SCHEDULE.length;$('statSelected').textContent=selected.length;let now=new Date();let upcoming=selectedSessions().filter(x=>new Date(x.date+'T23:59:00')>=new Date(now.toDateString())).sort((a,b)=>a.date.localeCompare(b.date));$('statUpcoming').textContent=upcoming.length;$('upcomingList').innerHTML=upcoming.slice(0,5).map(r=>`<div class="upcoming"><div class="datebox"><b>${new Date(r.date+'T12:00:00').getDate()}</b><small>${new Date(r.date+'T12:00:00').toLocaleDateString('en',{month:'short'})}</small></div><div><strong>${r.course}</strong><p>${r.code} · ${r.time}</p><span class="pill">${TRACKS[r.track].emoji} Track ${r.track} · ${r.faculty}</span></div></div>`).join('')||'<div class="empty">Choose courses to see your upcoming classes.</div>';$('trackOverview').innerHTML=Object.entries(TRACKS).map(([n,t])=>{let all=courseMeta.filter(c=>c.track==n).length,sel=courseMeta.filter(c=>c.track==n&&selected.includes(courseId(c))).length;return `<div style="margin:13px 0"><div class="row" style="justify-content:space-between;font-size:11px"><b>${t.emoji} ${t.name}</b><span>${sel} / ${all} selected</span></div><div style="height:7px;background:#f0f2f7;border-radius:9px;margin-top:7px;overflow:hidden"><div style="height:100%;width:${all?sel/all*100:0}%;background:${t.c};border-radius:9px"></div></div></div>`}).join('')}
 function moveMonth(n){monthCursor.setMonth(monthCursor.getMonth()+n);renderCalendar()}
 function renderCalendar(){let y=monthCursor.getFullYear(),m=monthCursor.getMonth();$('monthLabel').textContent=monthCursor.toLocaleDateString('en',{month:'long',year:'numeric'});let first=new Date(y,m,1),start=new Date(y,m,1-first.getDay()),last=new Date(y,m+1,0);let days=Math.ceil((first.getDay()+last.getDate())/7)*7;let session=selectedSessions(),byDate={};session.forEach(r=>(byDate[r.date]??=[]).push({...r,kind:'class'}));events.forEach(e=>(byDate[e.date]??=[]).push({...e,kind:'event'}));$('calendarCount').textContent=`${session.length} classes · ${events.length} events`;renderLegend('calendarLegend');let html=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(x=>`<div class="dow">${x}</div>`).join('');for(let i=0;i<days;i++){let d=new Date(start);d.setDate(start.getDate()+i);let key=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`,arr=byDate[key]||[];html+=`<div class="day ${d.getMonth()!==m?'muted':''} ${d.toDateString()===new Date().toDateString()?'today':''}"><div class="daynum">${d.getDate()}</div>${arr.slice(0,3).map(e=>{let t=e.kind==='class'?TRACKS[e.track]:{c:'#d5a84f',bg:'#fff5df'};return `<div class="eventchip" style="background:${t.bg};color:${t.c}" title="${e.course||e.title}">${e.kind==='class'?`<b>${e.code}</b>${e.course}`:`<b>✨ ${e.type||'Event'}</b>${e.title}`}</div>`}).join('')}${arr.length>3?`<div class="sub">+${arr.length-3} more</div>`:''}</div>`}$('calendarGrid').innerHTML=html}
