@@ -232,7 +232,74 @@ function exportClassCalendar(){
   URL.revokeObjectURL(url);
   toast(items.length+' classes exported successfully.');
 }
-function renderDashboard(){ $('statCourses').textContent=courseMeta.length;$('statSessions').textContent=SCHEDULE.length;$('statSelected').textContent=selected.length;let now=new Date();let upcoming=selectedSessions().filter(x=>new Date(x.date+'T23:59:00')>=new Date(now.toDateString())).sort((a,b)=>a.date.localeCompare(b.date));$('statUpcoming').textContent=upcoming.length;$('upcomingList').innerHTML=upcoming.slice(0,5).map(r=>`<div class="upcoming"><div class="datebox"><b>${new Date(r.date+'T12:00:00').getDate()}</b><small>${new Date(r.date+'T12:00:00').toLocaleDateString('en',{month:'short'})}</small></div><div><strong>${r.course}</strong><p>${r.code} · ${r.time}</p><span class="pill">${TRACKS[r.track].emoji} Track ${r.track} · ${r.faculty}</span></div></div>`).join('')||'<div class="empty">Choose courses to see your upcoming classes.</div>';$('trackOverview').innerHTML=Object.entries(TRACKS).map(([n,t])=>{let all=courseMeta.filter(c=>c.track==n).length,sel=courseMeta.filter(c=>c.track==n&&selected.includes(courseId(c))).length;return `<div style="margin:13px 0"><div class="row" style="justify-content:space-between;font-size:11px"><b>${t.emoji} ${t.name}</b><span>${sel} / ${all} selected</span></div><div style="height:7px;background:#f0f2f7;border-radius:9px;margin-top:7px;overflow:hidden"><div style="height:100%;width:${all?sel/all*100:0}%;background:${t.c};border-radius:9px"></div></div></div>`}).join('')}
+
+async function openCalendarSubscription(){
+  if(!selected.length){
+    toast('Please select your courses first.');
+    showView('courses');
+    return;
+  }
+
+  if(!cloudConfigured()){
+    toast('Calendar service is not configured.');
+    return;
+  }
+
+  try{
+    if(!cloud){
+      cloud=window.supabase.createClient(
+        SUPABASE_URL,
+        SUPABASE_PUBLISHABLE_KEY
+      );
+    }
+
+    const {data:{session}}=await cloud.auth.getSession();
+
+    if(!session){
+      toast('Please sign in with your IIMK email first.');
+      showView('community');
+      return;
+    }
+
+    const storageKey='q5_calendar_token_'+session.user.id;
+    const existingToken=localStorage.getItem(storageKey)||'';
+
+    const response=await fetch(
+      SUPABASE_URL+'/functions/v1/q5-calendar',
+      {
+        method:'POST',
+        headers:{
+          'Content-Type':'application/json',
+          'apikey':SUPABASE_PUBLISHABLE_KEY,
+          'Authorization':'Bearer '+session.access_token
+        },
+        body:JSON.stringify({
+          action:'subscribe',
+          course_ids:selected,
+          existing_token:existingToken
+        })
+      }
+    );
+
+    const result=await response.json();
+
+    if(!response.ok){
+      throw new Error(result.error||'Subscription could not be created.');
+    }
+
+    localStorage.setItem(storageKey,result.token);
+
+    window.prompt(
+      'Your personal Q5 calendar subscription URL. Copy this link and add it as an Internet Calendar in your phone calendar app:',
+      result.feed_url
+    );
+
+    toast('Your personal calendar feed is ready.');
+  }catch(error){
+    toast(error.message||'Could not create calendar subscription.');
+  }
+}
+ function renderDashboard(){ $('statCourses').textContent=courseMeta.length;$('statSessions').textContent=SCHEDULE.length;$('statSelected').textContent=selected.length;let now=new Date();let upcoming=selectedSessions().filter(x=>new Date(x.date+'T23:59:00')>=new Date(now.toDateString())).sort((a,b)=>a.date.localeCompare(b.date));$('statUpcoming').textContent=upcoming.length;$('upcomingList').innerHTML=upcoming.slice(0,5).map(r=>`<div class="upcoming"><div class="datebox"><b>${new Date(r.date+'T12:00:00').getDate()}</b><small>${new Date(r.date+'T12:00:00').toLocaleDateString('en',{month:'short'})}</small></div><div><strong>${r.course}</strong><p>${r.code} · ${r.time}</p><span class="pill">${TRACKS[r.track].emoji} Track ${r.track} · ${r.faculty}</span></div></div>`).join('')||'<div class="empty">Choose courses to see your upcoming classes.</div>';$('trackOverview').innerHTML=Object.entries(TRACKS).map(([n,t])=>{let all=courseMeta.filter(c=>c.track==n).length,sel=courseMeta.filter(c=>c.track==n&&selected.includes(courseId(c))).length;return `<div style="margin:13px 0"><div class="row" style="justify-content:space-between;font-size:11px"><b>${t.emoji} ${t.name}</b><span>${sel} / ${all} selected</span></div><div style="height:7px;background:#f0f2f7;border-radius:9px;margin-top:7px;overflow:hidden"><div style="height:100%;width:${all?sel/all*100:0}%;background:${t.c};border-radius:9px"></div></div></div>`}).join('')}
 function moveMonth(n){monthCursor.setMonth(monthCursor.getMonth()+n);renderCalendar()}
 function renderCalendar(){let y=monthCursor.getFullYear(),m=monthCursor.getMonth();$('monthLabel').textContent=monthCursor.toLocaleDateString('en',{month:'long',year:'numeric'});let first=new Date(y,m,1),start=new Date(y,m,1-first.getDay()),last=new Date(y,m+1,0);let days=Math.ceil((first.getDay()+last.getDate())/7)*7;let session=selectedSessions(),byDate={};session.forEach(r=>(byDate[r.date]??=[]).push({...r,kind:'class'}));events.forEach(e=>(byDate[e.date]??=[]).push({...e,kind:'event'}));$('calendarCount').textContent=`${session.length} classes · ${events.length} events`;renderLegend('calendarLegend');let html=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(x=>`<div class="dow">${x}</div>`).join('');for(let i=0;i<days;i++){let d=new Date(start);d.setDate(start.getDate()+i);let key=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`,arr=byDate[key]||[];html+=`<div class="day ${d.getMonth()!==m?'muted':''} ${d.toDateString()===new Date().toDateString()?'today':''}"><div class="daynum">${d.getDate()}</div>${arr.slice(0,3).map(e=>{let t=e.kind==='class'?TRACKS[e.track]:{c:'#d5a84f',bg:'#fff5df'};return `<div class="eventchip" style="background:${t.bg};color:${t.c}" title="${e.course||e.title}">${e.kind==='class'?`<b>${e.code}</b>${e.course}`:`<b>✨ ${e.type||'Event'}</b>${e.title}`}</div>`}).join('')}${arr.length>3?`<div class="sub">+${arr.length-3} more</div>`:''}</div>`}$('calendarGrid').innerHTML=html}
 function openEvent(){ $('eventForm').reset();$('eventForm').elements.date.value=new Date().toISOString().slice(0,10);$('eventModal').classList.add('show')}
