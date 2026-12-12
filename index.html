@@ -766,7 +766,7 @@ function subscribeCloud(){
 if(window.supabase){/* SDK loaded */}
 function init(){populateCourseSelects();renderDashboard();renderCourses();renderCalendar();renderEvents();renderStudents()}
 init();
-if(cloudConfigured()){cloud=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);cloud.auth.onAuthStateChange((_event,session)=>{cloudUser=session?.user||null;renderAuthState();if(cloudUser){loadAcademicHistory();loadMyCloudProfile();loadCohortDirectory().then(()=>{{const pending=sessionStorage.getItem('epgp18_pending_course');if(pending){const c=courseMeta.find(x=>courseId(x)===pending);if(c){$('rosterTrack').value=String(c.track);$('rosterCourse').value=pending;}sessionStorage.removeItem('epgp18_pending_course');renderCloudRoster();}});subscribeCloud();}});}
+if(cloudConfigured()){cloud=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);cloud.auth.onAuthStateChange((_event,session)=>{cloudUser=session?.user||null;renderAuthState();if(cloudUser){loadAcademicHistory();loadMyCloudProfile();loadCohortDirectory().then(()=>{const pending=sessionStorage.getItem('epgp18_pending_course');if(pending){const c=courseMeta.find(x=>courseId(x)===pending);if(c){$('rosterTrack').value=String(c.track);$('rosterCourse').value=pending;}sessionStorage.removeItem('epgp18_pending_course');renderCloudRoster();}});subscribeCloud();}});}
 </script><script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <style>
 #epChatFab{position:fixed;right:18px;bottom:22px;z-index:9998;background:#101b35;color:white;border:0;border-radius:30px;padding:14px 20px;font-weight:700;box-shadow:0 5px 20px #0004}
