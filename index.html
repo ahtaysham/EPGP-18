@@ -26,7 +26,8 @@
 <div class="shell">
 <aside class="sidebar"><div class="brand"><img class="brand-logo" src="assets/iimk-logo-transparent.png" alt="IIM Kozhikode logo"><div><b>EPGP18 BATCH</b><small>IIM Kozhikode · Quarter V</small></div></div>
 <div class="navlabel">WORKSPACE</div><nav class="nav">
-<button class="active" data-view="dashboard"><span class="ico">▦</span><span class="navtxt">Dashboard</span></button>
+<button class="active" data-view="dashboard"><span class="ico">▦</span><span class="navtxt">Batch Dashboard</span></button>
+<button data-view="personalDashboard"><span class="ico">👤</span><span class="navtxt">My Academic Dashboard</span></button>
 <button data-view="courses"><span class="ico">📚</span><span class="navtxt">Course Explorer</span></button>
 <button data-view="calendarView"><span class="ico">🗓️</span><span class="navtxt">My Calendar</span></button>
 <button data-view="events"><span class="ico">✨</span><span class="navtxt">Events & Tasks</span></button>
@@ -71,6 +72,88 @@
  <div class="stats"><div class="stat"><div class="symbol">📚</div><strong id="statCourses">0</strong><span>Courses in platform schedule</span></div><div class="stat"><div class="symbol">🗓️</div><strong id="statSessions">336</strong><span>Scheduled class sessions</span></div><div class="stat"><div class="symbol">⭐</div><strong id="statSelected">0</strong><span>My selected courses</span></div><div class="stat"><div class="symbol">🎯</div><strong id="statUpcoming">0</strong><span>Upcoming classes in selection</span></div></div>
 <div class="grid2"><div class="panel"><div class="panelhead"><div><h3>⏰ Next on your timetable</h3><div class="sub">Upcoming sessions from your selected courses</div></div><button class="btn light small" onclick="showView('calendarView')">View calendar</button></div><div id="upcomingList"></div></div><div class="panel"><div class="panelhead"><div><h3>🎨 Track overview</h3><div class="sub">Courses available by track</div></div></div><div id="trackOverview"></div></div></div>
 </section>
+  <section class="view" id="personalDashboard">
+  <div class="hero">
+    <span class="tag">👤 YOUR PERSONAL ACADEMIC SPACE</span>
+    <h2>My Academic Dashboard</h2>
+    <p>Your selected courses, upcoming classes, personal reminders and academic progress — all in one place.</p>
+    <div class="row" style="margin-top:17px">
+      <button class="btn gold" onclick="showView('calendarView')">Open my calendar →</button>
+      <button class="btn" style="background:#ffffff20" onclick="showView('events')">My events & tasks</button>
+    </div>
+  </div>
+
+  <div class="stats">
+    <div class="stat">
+      <div class="symbol">📚</div>
+      <strong id="pdCourses">0</strong>
+      <span>My selected courses</span>
+    </div>
+    <div class="stat">
+      <div class="symbol">🗓️</div>
+      <strong id="pdSessions">0</strong>
+      <span>My scheduled classes</span>
+    </div>
+    <div class="stat">
+      <div class="symbol">⏰</div>
+      <strong id="pdUpcoming">0</strong>
+      <span>Upcoming classes</span>
+    </div>
+    <div class="stat">
+      <div class="symbol">📝</div>
+      <strong id="pdTasks">0</strong>
+      <span>My pending tasks</span>
+    </div>
+  </div>
+
+  <div class="grid2">
+    <div class="panel">
+      <div class="panelhead">
+        <div>
+          <h3>📅 My Upcoming Classes</h3>
+          <div class="sub">Sessions from your selected courses</div>
+        </div>
+        <button class="btn light small" onclick="showView('calendarView')">Calendar</button>
+      </div>
+      <div id="pdUpcomingList">Your upcoming classes will appear here.</div>
+    </div>
+
+    <div class="panel">
+      <div class="panelhead">
+        <div>
+          <h3>🎯 My Academic Priorities</h3>
+          <div class="sub">Keep track of your important work</div>
+        </div>
+      </div>
+      <div id="pdPriorityList">Your personal priorities will appear here.</div>
+      <button class="btn gold small" onclick="showView('events')">Manage tasks & reminders</button>
+    </div>
+  </div>
+
+  <div class="grid2">
+    <div class="panel">
+      <div class="panelhead">
+        <div>
+          <h3>📈 My Academic Progress</h3>
+          <div class="sub">A personal view of your learning journey</div>
+        </div>
+      </div>
+      <p>Track your grades, course progress and academic targets here.</p>
+      <button class="btn light small" onclick="window.open('https://grade.iimk.ac.in','_blank')">Open IIMK Grade Portal ↗</button>
+    </div>
+
+    <div class="panel">
+      <div class="panelhead">
+        <div>
+          <h3>📖 My Learning & Resources</h3>
+          <div class="sub">Quick access to your study tools</div>
+        </div>
+      </div>
+      <button class="btn light small" onclick="showView('students')">Student directory</button>
+      <button class="btn light small" onclick="showView('calendarView')">Study calendar</button>
+    </div>
+  </div>
+  </section>
 <section class="view" id="courses"><div class="panel"><div class="panelhead"><div><h3>📚 Course Explorer</h3><div class="sub">Explore all subjects from the official Q-V platform schedule. Select only the courses you are enrolled in.</div></div><button class="btn gold" onclick="showView('calendarView')">Build my calendar →</button></div><div class="row track-picks" id="trackPicks" style="margin:16px 0 8px;gap:8px;flex-wrap:wrap"><button class="btn small" style="background:#3977c9" onclick="chooseTrack(1)">🔵 Track 1</button><button class="btn small" style="background:#169b83" onclick="chooseTrack(2)">🟢 Track 2</button><button class="btn small" style="background:#9061c7" onclick="chooseTrack(3)">🟣 Track 3</button><button class="btn small" style="background:#d18a35" onclick="chooseTrack(4)">🟠 Track 4</button><button class="btn small" style="background:#d45e78" onclick="chooseTrack(5)">🔴 Track 5</button><button class="btn light small" onclick="chooseTrack(0)">All tracks</button></div><div class="filters"><select class="field" id="trackFilter"><option value="all">All tracks</option><option value="0">Common Subjects</option><option value="1">Track 1</option><option value="2">Track 2</option><option value="3">Track 3</option><option value="4">Track 4</option><option value="5">Track 5</option></select><input class="field" id="courseSearch" placeholder="🔎 Search course, code or faculty…"><select class="field" id="selectionFilter"><option value="all">All courses</option><option value="selected">My selected courses</option><option value="unselected">Not selected</option></select><button class="btn light" onclick="selectTrack()">Select visible</button><button class="btn outline" onclick="clearSelection()">Clear selection</button></div><div class="legend" id="legend"></div></div><div class="coursegrid" id="courseGrid"></div></section>
 <section class="view" id="calendarView"><div class="panel"><div class="calendarhead"><div><h3>🗓️ My academic calendar</h3><div class="sub">Only selected courses plus your personal events are shown</div></div><div class="row no-print"><button class="btn light small" onclick="moveMonth(-1)">←</button><b id="monthLabel"></b><button class="btn light small" onclick="moveMonth(1)">→</button><button class="btn gold small" onclick="openEvent()">＋ Add event</button></div></div><div class="row no-print" style="margin:14px 0"><span class="pill" id="calendarCount">0 classes</span><button class="btn outline small" onclick="showView('courses')">Manage selected courses</button><button class="btn outline small" onclick="window.print()">Print / Save PDF</button><button class="btn gold small" onclick="exportClassCalendar()">📅 Add to mobile calendar</button><button class="btn outline small" onclick="openCalendarSubscription()">🔄 Subscribe to live calendar</button></div><div class="legend" id="calendarLegend" style="margin-bottom:12px"></div><div class="calgrid" id="calendarGrid"></div></div></section>
 <section class="view" id="events"><div class="panel"><div class="panelhead"><div><h3>✨ Events, deadlines & reminders</h3><div class="sub">Add assignments, quizzes, exams, group meetings and personal reminders.</div></div><button class="btn gold" onclick="openEvent()">＋ Add event</button></div><div id="eventList"></div></div></section>
