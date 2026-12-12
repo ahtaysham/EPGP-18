@@ -425,7 +425,165 @@ async function openCalendarSubscription(){
   }
 }
  
-function renderPersonalDashboard(){
+
+// ===== ACADEMIC HISTORY: GRADE MANAGEMENT =====
+
+async function academicHistoryConnect(){
+  if(!cloud){
+    if(!cloudConfigured()) throw new Error('Database is not configured.');
+    cloud=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
+  }
+  const {data,error}=await cloud.auth.getSession();
+  if(error) throw error;
+  cloudUser=data.session?.user||cloudUser;
+  if(!cloudUser) throw new Error('Please sign in with your IIMK email first.');
+}
+
+function academicHistoryEscape(value){
+  return String(value??'').replace(/[&<>"']/g,c=>({
+    '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+  }[c]));
+}
+
+async function loadAcademicHistory(){
+  try{
+    await academicHistoryConnect();
+    const {data,error}=await cloud.from('academic_history_grades')
+      .select('*').eq('user_id',cloudUser.id)
+      .order('quarter').order('course_name');
+    if(error) throw error;
+
+    const rows=data||[];
+    const quarters=[...new Set(rows.map(x=>x.quarter))];
+    $('historyQuarterCount').textContent=quarters.length;
+    $('historyCourseCount').textContent=new Set(
+      rows.map(x=>x.quarter+'|'+x.course_code)
+    ).size;
+    $('historyGradeCount').textContent=rows.filter(
+      x=>x.letter_grade||x.grade_points!==null||x.marks!==null
+    ).length;
+
+    $('academicHistoryList').innerHTML=rows.length
+      ?[1,2,3,4].map(q=>{
+        const items=rows.filter(x=>Number(x.quarter)===q);
+        if(!items.length)return '';
+        return `<div class="panel" style="margin:12px 0">
+          <h3>Quarter ${q}</h3>
+          ${items.map(x=>`<div class="upcoming" style="margin:8px 0">
+            <div><strong>${academicHistoryEscape(x.course_name)}</strong>
+            <p>${academicHistoryEscape(x.course_code)} · Grade:
+            ${academicHistoryEscape(x.letter_grade||'Not entered')}
+            · Points: ${x.grade_points??'—'}</p>
+            <small>Marks: ${x.marks??'—'} / ${x.max_marks??'—'}
+            · Credits: ${x.credits??'—'}</small></div>
+            <div class="row" style="gap:5px">
+              <button class="btn light small" onclick="editAcademicGrade('${x.id}')">Edit</button>
+              <button class="btn light small" onclick="deleteAcademicGrade('${x.id}')">Delete</button>
+            </div></div>`).join('')}
+        </div>`;
+      }).join('')
+      :'<div class="empty">No academic grades recorded yet. Select + Add Grade to begin.</div>';
+  }catch(error){
+    toast('Academic history: '+error.message);
+  }
+}
+
+async function openHistoryGradeForm(){
+  try{
+    await academicHistoryConnect();
+    const quarter=prompt('Enter quarter number (1 to 4):','1');
+    if(quarter===null)return;
+    if(!/^[1-4]$/.test(quarter.trim())){
+      toast('Enter a quarter between 1 and 4');return;
+    }
+
+    const course_code=prompt('Enter course code:');
+    if(!course_code?.trim())return;
+    const course_name=prompt('Enter course name:');
+    if(!course_name?.trim())return;
+    const letter_grade=prompt('Enter letter grade (e.g. A, A+, B):');
+    if(letter_grade===null)return;
+    const points=prompt('Enter grade points (leave blank if unknown):');
+    const marks=prompt('Enter marks obtained (optional):');
+    const max=prompt('Enter maximum marks (optional):');
+    const credits=prompt('Enter course credits (optional):');
+
+    const numberOrNull=v=>v?.trim()===''||v===null?null:Number(v);
+    for(const v of [points,marks,max,credits]){
+      if(v!==null&&v.trim()!==''&&!Number.isFinite(Number(v))){
+        toast('Marks, points and credits must be numeric');return;
+      }
+    }
+
+    const record={
+      user_id:cloudUser.id,
+      quarter:Number(quarter),
+      course_code:course_code.trim(),
+      course_name:course_name.trim(),
+      letter_grade:letter_grade.trim()||null,
+      grade_points:numberOrNull(points),
+      marks:numberOrNull(marks),
+      max_marks:numberOrNull(max),
+      credits:numberOrNull(credits)
+    };
+    const {error}=await cloud.from('academic_history_grades').insert(record);
+    if(error)throw error;
+    toast('Grade added successfully');
+    await loadAcademicHistory();
+  }catch(error){
+    toast('Could not add grade: '+error.message);
+  }
+}
+
+async function editAcademicGrade(id){
+  try{
+    await academicHistoryConnect();
+    const {data,error}=await cloud.from('academic_history_grades')
+      .select('*').eq('id',id).eq('user_id',cloudUser.id).single();
+    if(error)throw error;
+
+    const grade=prompt('Update letter grade:',data.letter_grade||'');
+    if(grade===null)return;
+    const points=prompt('Update grade points:',data.grade_points??'');
+    if(points===null)return;
+    const marks=prompt('Update marks obtained:',data.marks??'');
+    if(marks===null)return;
+
+    const numeric=v=>v.trim()===''?null:Number(v);
+    if([points,marks].some(v=>v.trim()!==''&&!Number.isFinite(Number(v)))){
+      toast('Enter valid numeric values');return;
+    }
+
+    const {error:updateError}=await cloud.from('academic_history_grades')
+      .update({
+        letter_grade:grade.trim()||null,
+        grade_points:numeric(points),
+        marks:numeric(marks),
+        updated_at:new Date().toISOString()
+      }).eq('id',id).eq('user_id',cloudUser.id);
+    if(updateError)throw updateError;
+    toast('Grade updated');
+    await loadAcademicHistory();
+  }catch(error){
+    toast('Could not update grade: '+error.message);
+  }
+}
+
+async function deleteAcademicGrade(id){
+  if(!confirm('Delete this academic grade permanently?'))return;
+  try{
+    await academicHistoryConnect();
+    const {error}=await cloud.from('academic_history_grades')
+      .delete().eq('id',id).eq('user_id',cloudUser.id);
+    if(error)throw error;
+    toast('Grade deleted');
+    await loadAcademicHistory();
+  }catch(error){
+    toast('Could not delete grade: '+error.message);
+  }
+}
+
+  function renderPersonalDashboard(){
   const sessions = selectedSessions();
   const today = new Date();
   today.setHours(0,0,0,0);
