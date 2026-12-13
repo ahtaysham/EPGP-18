@@ -333,7 +333,47 @@ const WHATSAPP_GROUPS = {
   "3|ESM-009": ["https://chat.whatsapp.com/FFDNg9pQaxt4sY8gYjURPv"],
   "1|ESM-009": ["https://chat.whatsapp.com/Lv5smumUrdY8hLn7Edxxcm?s=cl&p=i&iam=26"]
 };
-  const defaults=[];
+  
+function loadArray(key, fallback = []) {
+  try {
+    const raw = localStorage.getItem(key);
+    if (!raw) return fallback;
+
+    const parsed = JSON.parse(raw);
+
+    if (Array.isArray(parsed)) return parsed;
+
+    localStorage.setItem(
+      key + '_backup_' + Date.now(),
+      raw
+    );
+    return fallback;
+  } catch (error) {
+    console.warn('Storage recovery:', key, error);
+    return fallback;
+  }
+}
+
+const defaults = [];
+
+let selected = loadArray('iimk_selected', defaults);
+
+const commonSubjectIds = [
+  '0|LCA|Leadership and Cost Accountability',
+  '0|IB|International Business',
+  '0|BPP|Business Project Plan'
+];
+
+selected = [...new Set([
+  ...selected,
+  ...commonSubjectIds
+])];
+
+let events = loadArray('iimk_events');
+let students = loadArray('iimk_students');
+
+let monthCursor = new Date(2026, 11, 1);
+
 let selected=JSON.parse(localStorage.getItem('iimk_selected')||'null')||defaults.filter(id=>courseMeta.some(c=>courseId(c)===id));
  const commonSubjectIds=['0|LCA|Leadership and Cost Accountability','0|IB|International Business','0|BPP|Business Project Plan'];
  selected=[...new Set([...selected,...commonSubjectIds])];
