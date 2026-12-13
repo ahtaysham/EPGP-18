@@ -693,6 +693,43 @@ async function deleteAcademicGrade(id){
   `).join('') ||
   '<div class="empty">No courses selected. Choose your electives in Course Explorer.</div>';
 
+async function loadCourseAttendance(course) {
+  if (!cloudConfigured()) return {};
+
+  try {
+    if (!cloud) {
+      cloud = window.supabase.createClient(
+        SUPABASE_URL,
+        SUPABASE_PUBLISHABLE_KEY
+      );
+    }
+
+    const { data: { session } } = await cloud.auth.getSession();
+    if (!session) return {};
+
+    const { data, error } = await cloud
+      .from('course_attendance')
+      .select('session_date, attendance_status')
+      .eq('user_id', session.user.id)
+      .eq('quarter', 5)
+      .eq('track', Number(course.track))
+      .eq('course_code', course.code);
+
+    if (error) throw error;
+
+    return Object.fromEntries(
+      (data || []).map(row => [
+        row.session_date,
+        row.attendance_status
+      ])
+    );
+  } catch (error) {
+    console.error('Attendance loading error:', error);
+    toast('Could not load saved attendance.');
+    return {};
+  }
+}
+
 async function saveCourseAttendance(course, sessionDate, status) {
   if (!cloudConfigured()) {
     toast('Attendance cloud service is not configured.');
