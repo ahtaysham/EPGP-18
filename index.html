@@ -274,7 +274,53 @@ courseMeta.push(
  {track:0,code:'IB',course:'International Business',faculties:[],sessions:0,batch:'EPGP-18'},
  {track:0,code:'BPP',course:'Business Project Plan',faculties:[],sessions:0,batch:'EPGP-18'}
 );
-const defaults=[];
+// Q5 Elective WhatsApp Groups — EPGP-18
+const WHATSAPP_GROUPS = {
+  "1|EDSOM-003": ["https://chat.whatsapp.com/DezMUvgxL5dAULUGz5Nrrv"],
+  "2|EDSOM-003": ["https://chat.whatsapp.com/J4wc9aiBfVrG0NgLfKrm5g?s=cl&p=i&iam=2"],
+  "3|EDSOM-006": ["https://chat.whatsapp.com/BQG6wHGJ20AG0W0UDkWP8c"],
+  "4|EDSOM-006": ["https://chat.whatsapp.com/C6DnPHXygaU1MX3S1b26YQ?s=cl&p=i&iam=2"],
+  "2|EDSOM-009": ["https://chat.whatsapp.com/CXizCVVVFqo7wjhhMIGKyS?s=cl&p=i&iam=2"],
+  "3|EDSOM-009": ["https://chat.whatsapp.com/Dps1w9lKgfcI0KExm90Ahr?s=cl&p=a&iam=2"],
+  "4|EDSOM-010": ["https://chat.whatsapp.com/EjK9tHUo98S2M7yrOT1kHX"],
+  "4|EDSOM-012": ["https://chat.whatsapp.com/LFv1vCPrash3FVGRPZ7TUh"],
+  "3|EECO-003": ["https://chat.whatsapp.com/HrcEz1jgORBApV9eUjv1XI?s=sw&p=i&iam=2"],
+  "3|EECO-004": ["https://chat.whatsapp.com/JZ3GAsRtzs67mQe5KR3jXx?mode=gi_t"],
+  "2|EFAC-009": ["https://chat.whatsapp.com/BXUKqHoHHc2DiUWBANjnPO?s=cl&p=a&iam=2"],
+  "1|EFAC-009": ["https://chat.whatsapp.com/H7uQKUsXjRg4wlrXst1t4K?s=cl&p=a&iam=2"],
+  "1|EFAC-011": ["https://chat.whatsapp.com/LZ9PE7pnHmSJqhdE6ndcW1?s=cl&p=a&iam=2"],
+  "2|EFAC-011": ["https://chat.whatsapp.com/BxARwPvhtpWG0YNcvHyzoK?s=sw&p=a&iam=2"],
+  "3|EFAC-014": ["https://chat.whatsapp.com/LhqbNKLRBbHAGpIHlDDIxM?s=cl&p=a&iam=2"],
+  "3|EFAC-015": ["https://chat.whatsapp.com/GFkXtBQGf04GEOE95JtMzg"],
+  "4|EHLAM-002": ["https://chat.whatsapp.com/F2yxTWoN7SaIYfizHHfSkV"],
+  "5|EHLAM-010": ["https://chat.whatsapp.com/HEVi76S1IHWDdTFhDAWTNA?s=cl&p=i&iam=2"],
+  "4|EHLAM-010": ["https://chat.whatsapp.com/DHFsca8pZXrFMf7uKpV4JM"],
+  "5|EHLAM-016": ["https://chat.whatsapp.com/H6nefERKFdD8i00mkAQVs7"],
+  "1|EHLAM-017": ["https://chat.whatsapp.com/IjNKMTWUaTD9TFSpnfVKuf?s=cl&p=a&iam=2"],
+  "3|EIS-001": ["https://chat.whatsapp.com/J7Q6IydVLOr8lGF6vd7Wy"],
+  "2|EIS-002": ["https://chat.whatsapp.com/DQMColRZ99yBezF6ZUrC32?s=cl&p=a&iam=2"],
+  "2|EIS-004": ["https://chat.whatsapp.com/GZf8pHcstMQIbz3IktFXoL?s=cl&p=i&iam=2"],
+  "1|EIS-012": ["https://chat.whatsapp.com/KKhOgPQFgppHLkXOSR7vP4?s=cl&p=a&iam=2"],
+  "2|EIS-012": ["https://chat.whatsapp.com/GJh6P3lU2FL01mjHfYq5Bl?s=cl&p=i&iam=2"],
+  "1|EMM-005": [
+    "https://chat.whatsapp.com/HNh3J6cSkdK8v9nfF8QQKE",
+    "https://chat.whatsapp.com/CHwpPCGwLwxI4rLNM0cXCN"
+  ],
+  "2|EMM-005": ["https://chat.whatsapp.com/L30kmrZYD23ESJvt45BgjC?s=cl&p=i&iam=2"],
+  "4|EMM-006": ["https://chat.whatsapp.com/EL5Iv8sI5LQ9E4m9Ow78MA?s=cl&p=a&iam=2"],
+  "5|EMM-013": ["https://chat.whatsapp.com/J3FZsD3t3QjKufh0jZGb8S"],
+  "2|EMM-014": ["https://chat.whatsapp.com/EsAH9zgWnO0KgdKCs6Yd0Q?s=cl&p=a&iam=2"],
+  "4|EMM-014": ["https://chat.whatsapp.com/Jg0hPuXJUOCDj9lXNbe0Bw"],
+  "5|EMM-014": ["https://chat.whatsapp.com/CKtzOdOzVYXGvvIb0V9Xhp?s=sw&p=a&iam=2"],
+  "1|EMM-019": ["https://chat.whatsapp.com/FldF1OgsKjF8vZLimqzh0D"],
+  "2|EMM-023": ["https://chat.whatsapp.com/LbE429YUNblGyhWVQgxOCi?s=cl&p=a&iam=2"],
+  "1|EOBHR-006": ["https://chat.whatsapp.com/Epw5AMMImXQCxMpQYpgB2M"],
+  "3|EOBHR-011": ["https://chat.whatsapp.com/DZ8VoQqqtzu1nAUIZlNqH8?mode=gi_t"],
+  "1|ESM-006": ["https://chat.whatsapp.com/Doy4obCFwB917wP1C6gs8e?s=cl&p=i&iam=2"],
+  "3|ESM-009": ["https://chat.whatsapp.com/FFDNg9pQaxt4sY8gYjURPv"],
+  "1|ESM-009": ["https://chat.whatsapp.com/Lv5smumUrdY8hLn7Edxxcm?s=cl&p=i&iam=26"]
+};
+  const defaults=[];
 let selected=JSON.parse(localStorage.getItem('iimk_selected')||'null')||defaults.filter(id=>courseMeta.some(c=>courseId(c)===id));
  const commonSubjectIds=['0|LCA|Leadership and Cost Accountability','0|IB|International Business','0|BPP|Business Project Plan'];
  selected=[...new Set([...selected,...commonSubjectIds])];
