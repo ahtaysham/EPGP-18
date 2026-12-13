@@ -778,7 +778,15 @@ async function saveCourseAttendance(course, sessionDate, status) {
     toast('Could not save attendance. Please try again.');
   }
 }
+window.markCourseAttendance = async function(enc, sessionDate, status) {
+  const id = decodeURIComponent(enc);
+  const course = courseMeta.find(x => courseId(x) === id);
 
+  if (!course) return;
+
+  await saveCourseAttendance(course, sessionDate, status);
+  await window.showSelectedCourseDetails(enc);
+};
   window.showSelectedCourseDetails = async function(enc) {
     
     const id = decodeURIComponent(enc);
