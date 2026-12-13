@@ -679,7 +679,51 @@ async function deleteAcademicGrade(id){
       <div><strong>${e.title}</strong><p>${e.type || 'Reminder'} · ${e.date}</p></div>
     </div>`
   ).join('') || '<div class="empty">Your personal priorities will appear here.</div>';
-}
+  const selectedCourses = courseMeta.filter(c =>
+    selected.includes(courseId(c))
+  );
+
+  $('pdSelectedCourses').innerHTML = selectedCourses.map(c => `
+    <button class="btn light" style="display:block;width:100%;text-align:left;margin:8px 0;padding:14px"
+      onclick="showSelectedCourseDetails('${encodeURIComponent(courseId(c))}')">
+      <strong>${c.course}</strong>
+      <div class="sub">${c.code} · Track ${c.track} · ${c.sessions} sessions</div>
+      <div class="sub">Tap to view course details →</div>
+    </button>
+  `).join('') ||
+  '<div class="empty">No courses selected. Choose your electives in Course Explorer.</div>';
+
+  window.showSelectedCourseDetails = function(enc) {
+    const id = decodeURIComponent(enc);
+    const c = courseMeta.find(x => courseId(x) === id);
+    if (!c) return;
+
+    const classes = SCHEDULE.filter(r => courseId(r) === id);
+    const links = WHATSAPP_GROUPS[`${c.track}|${c.code}`] || [];
+
+    $('pdSelectedCourses').innerHTML = `
+      <button class="btn light small" onclick="renderPersonalDashboard()">← Back to my courses</button>
+      <h3 style="margin-top:16px">${c.course}</h3>
+      <p><b>Course code:</b> ${c.code}</p>
+      <p><b>Track:</b> ${c.track}</p>
+      <p><b>Faculty:</b> ${c.faculties.join(' · ') || 'Not available'}</p>
+      <p><b>Scheduled sessions:</b> ${classes.length}</p>
+      <h4 style="margin-top:18px">🗓️ Course Schedule</h4>
+      ${classes.slice(0,12).map(r => `
+        <div class="upcoming">
+          <strong>${r.date}</strong>
+          <p>${r.time} · ${r.faculty}</p>
+        </div>
+      `).join('') || '<p>No scheduled sessions found.</p>'}
+      <h4 style="margin-top:18px">💬 WhatsApp Groups</h4>
+      ${links.map((url,i) => `
+        <p><a class="btn gold small" href="${url}" target="_blank" rel="noopener">
+          Join WhatsApp Group${links.length > 1 ? ' ' + (i+1) : ''} ↗
+        </a></p>
+      `).join('') || '<p class="sub">WhatsApp group link not available for this elective.</p>'}
+    `;
+  };
+  }
 
   function renderDashboard(){ $('statCourses').textContent=courseMeta.length;$('statSessions').textContent=SCHEDULE.length;$('statSelected').textContent=selected.length;let now=new Date();let upcoming=selectedSessions().filter(x=>new Date(x.date+'T23:59:00')>=new Date(now.toDateString())).sort((a,b)=>a.date.localeCompare(b.date));$('statUpcoming').textContent=upcoming.length;$('upcomingList').innerHTML=upcoming.slice(0,5).map(r=>`<div class="upcoming"><div class="datebox"><b>${new Date(r.date+'T12:00:00').getDate()}</b><small>${new Date(r.date+'T12:00:00').toLocaleDateString('en',{month:'short'})}</small></div><div><strong>${r.course}</strong><p>${r.code} · ${r.time}</p><span class="pill">${TRACKS[r.track].emoji} Track ${r.track} · ${r.faculty}</span></div></div>`).join('')||'<div class="empty">Choose courses to see your upcoming classes.</div>';$('trackOverview').innerHTML=Object.entries(TRACKS).map(([n,t])=>{let all=courseMeta.filter(c=>c.track==n).length,sel=courseMeta.filter(c=>c.track==n&&selected.includes(courseId(c))).length;return `<div style="margin:13px 0"><div class="row" style="justify-content:space-between;font-size:11px"><b>${t.emoji} ${t.name}</b><span>${sel} / ${all} selected</span></div><div style="height:7px;background:#f0f2f7;border-radius:9px;margin-top:7px;overflow:hidden"><div style="height:100%;width:${all?sel/all*100:0}%;background:${t.c};border-radius:9px"></div></div></div>`}).join('')}
 function moveMonth(n){monthCursor.setMonth(monthCursor.getMonth()+n);renderCalendar()}
