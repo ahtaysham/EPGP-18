@@ -779,13 +779,15 @@ async function saveCourseAttendance(course, sessionDate, status) {
   }
 }
 
-  window.showSelectedCourseDetails = function(enc) {
+  window.showSelectedCourseDetails = async function(enc) {
+    
     const id = decodeURIComponent(enc);
     const c = courseMeta.find(x => courseId(x) === id);
     if (!c) return;
 
     const classes = SCHEDULE.filter(r => courseId(r) === id);
     const links = WHATSAPP_GROUPS[`${c.track}|${c.code}`] || [];
+    const attendance = await loadCourseAttendance(c);
 
     $('pdSelectedCourses').innerHTML = `
       <button class="btn light small" onclick="renderPersonalDashboard()">← Back to my courses</button>
