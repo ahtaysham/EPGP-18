@@ -805,6 +805,11 @@ window.markCourseAttendance = async function(enc, sessionDate, status) {
       <p><b>Faculty:</b> ${c.faculties.join(' · ') || 'Not available'}</p>
       <p><b>Scheduled sessions:</b> ${classes.length}</p>
       <h4 style="margin-top:18px">🗓️ Course Schedule</h4>
+            <h4 style="margin-top:18px">📊 Attendance</h4>
+      <div class="panel" style="padding:12px;margin-bottom:12px">
+        <div id="attendanceSummary" class="sub">Attendance percentage will appear here.</div>
+      </div>
+      <div id="attendanceControls"></div>
       ${classes.slice(0,12).map(r => `
         <div class="upcoming">
           <strong>${r.date}</strong>
