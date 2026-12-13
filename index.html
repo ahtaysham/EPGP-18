@@ -693,6 +693,55 @@ async function deleteAcademicGrade(id){
   `).join('') ||
   '<div class="empty">No courses selected. Choose your electives in Course Explorer.</div>';
 
+async function saveCourseAttendance(course, sessionDate, status) {
+  if (!cloudConfigured()) {
+    toast('Attendance cloud service is not configured.');
+    return;
+  }
+
+  try {
+    if (!cloud) {
+      cloud = window.supabase.createClient(
+        SUPABASE_URL,
+        SUPABASE_PUBLISHABLE_KEY
+      );
+    }
+
+    const { data: { session } } = await cloud.auth.getSession();
+
+    if (!session) {
+      toast('Please sign in first to save attendance.');
+      showView('community');
+      return;
+    }
+
+    const { error } = await cloud
+      .from('course_attendance')
+      .upsert({
+        user_id: session.user.id,
+        quarter: 5,
+        track: Number(course.track),
+        course_code: course.code,
+        course_name: course.course,
+        session_date: sessionDate,
+        attendance_status: status,
+        updated_at: new Date().toISOString()
+      }, {
+        onConflict: 'user_id,quarter,track,course_code,session_date'
+      });
+
+    if (error) throw error;
+
+    toast('Attendance saved successfully.');
+    if (typeof loadCourseAttendance === 'function') {
+      await loadCourseAttendance(course);
+    }
+  } catch (error) {
+    console.error('Attendance save error:', error);
+    toast('Could not save attendance. Please try again.');
+  }
+}
+
   window.showSelectedCourseDetails = function(enc) {
     const id = decodeURIComponent(enc);
     const c = courseMeta.find(x => courseId(x) === id);
