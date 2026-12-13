@@ -343,9 +343,83 @@ const $=id=>document.getElementById(id),save=()=>{localStorage.setItem('iimk_sel
  save();
 const fmtDate=s=>new Date(s+'T12:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'});
 function toast(s){$('toast').textContent=s;$('toast').style.display='block';setTimeout(()=>$('toast').style.display='none',2400)}
-function showView(id){document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id===id));document.querySelectorAll('.nav button[data-view]').forEach(x=>x.classList.toggle('active',x.dataset.view===id));const titles={dashboard:'Your Quarter V at a glance',courses:'Explore your Quarter V subjects',calendarView:'My personalised calendar',events:'Events & academic reminders',students:'Student directory'};$('pageTitle').textContent=titles[id];if(id==='calendarView')renderCalendar();if(id==='events')renderEvents();if(id==='students')renderStudents();if(id==='courses')renderCourses();if(id==='community')initCommunity();window.scrollTo(0,0)}
-document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>showView(b.dataset.view));
-  document.querySelectorAll('[data-view="personalDashboard"]').forEach(b=>b.addEventListener('click',renderPersonalDashboard));
+
+function showView(id) {
+
+  const target = document.getElementById(id);
+
+  if (!target) {
+    console.error('View not found:', id);
+    toast('Page not found: ' + id);
+    return;
+  }
+
+  // Activate selected page
+  document.querySelectorAll('.view').forEach(view => {
+    view.classList.toggle('active', view.id === id);
+  });
+
+  // Update sidebar selection
+  document.querySelectorAll('.nav button[data-view]').forEach(button => {
+    button.classList.toggle('active', button.dataset.view === id);
+  });
+
+  // Page titles
+  const titles = {
+    dashboard: 'Your Quarter V at a glance',
+    personalDashboard: 'My Academic Dashboard',
+    courses: 'Course Explorer',
+    calendarView: 'My Calendar',
+    events: 'Events & Tasks',
+    students: 'My Student Notes',
+    community: 'Cohort Directory & Login'
+  };
+
+  const titleElement = document.getElementById('pageTitle');
+
+  if (titleElement) {
+    titleElement.textContent = titles[id] || 'EPGP-18 Planner';
+  }
+
+  // Load the selected page
+  try {
+
+    const pageActions = {
+      dashboard: renderDashboard,
+      personalDashboard: renderPersonalDashboard,
+      courses: renderCourses,
+      calendarView: renderCalendar,
+      events: renderEvents,
+      students: renderStudents,
+      community: initCommunity
+    };
+
+    if (typeof pageActions[id] === 'function') {
+      pageActions[id]();
+    }
+
+  } catch (error) {
+    console.error('Page loading error:', id, error);
+    toast('Unable to load ' + id + ': ' + error.message);
+  }
+
+  window.scrollTo(0, 0);
+}
+
+
+// Centralized navigation event handler
+document.addEventListener('click', function(event) {
+
+  const button = event.target.closest('.nav button[data-view]');
+
+  if (!button) return;
+
+  event.preventDefault();
+
+  showView(button.dataset.view);
+
+});
+
 function courseColor(id){let t=Number(id.split('|')[0]);return TRACKS[t]||TRACKS[1]}
 function renderLegend(el){$(el).innerHTML=Object.entries(TRACKS).map(([n,t])=>`<span><i style="background:${t.c}"></i>${t.emoji} ${t.name}</span>`).join('')}
 function renderCourses(){let track=$('trackFilter').value,query=$('courseSearch').value.toLowerCase(),sf=$('selectionFilter').value;let arr=courseMeta.filter(c=>(track==='all'||String(c.track)===track)&&(`${c.course} ${c.code} ${c.faculty}`.toLowerCase().includes(query))&&(sf==='all'||(sf==='selected'?selected.includes(courseId(c)):!selected.includes(courseId(c)))));$('courseGrid').innerHTML=arr.map(c=>{let id=courseId(c),t=TRACKS[c.track],on=selected.includes(id);return `<article class="coursecard ${on?'selected':''}" style="--track:${t.c}"><button class="selectbtn" onclick="toggleCourse('${encodeURIComponent(id).replace(/'/g,'%27')}')">${on?'✓ Selected':'＋ Select'}</button><div class="code">${c.code} · ${t.emoji} ${t.name}</div><h4>${c.course}</h4><p>👨‍🏫 ${c.faculties.join(' · ')}</p><p>🗓️ ${c.sessions} scheduled sessions · Quarter V</p><p>📍 EPGP-18 · ${c.batch||'IIMK'}</p><button class="btn light small" style="margin-top:10px" onclick="openCourseRoster('${encodeURIComponent(id).replace(/'/g,'%27')}')">👥 View classmates</button></article>`}).join('')||'<div class="empty">No courses match your filters.</div>';renderLegend('legend')}
