@@ -343,83 +343,9 @@ const $=id=>document.getElementById(id),save=()=>{localStorage.setItem('iimk_sel
  save();
 const fmtDate=s=>new Date(s+'T12:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'});
 function toast(s){$('toast').textContent=s;$('toast').style.display='block';setTimeout(()=>$('toast').style.display='none',2400)}
-
-function showView(id) {
-
-  const target = document.getElementById(id);
-
-  if (!target) {
-    console.error('View not found:', id);
-    toast('Page not found: ' + id);
-    return;
-  }
-
-  // Activate selected page
-  document.querySelectorAll('.view').forEach(view => {
-    view.classList.toggle('active', view.id === id);
-  });
-
-  // Update sidebar selection
-  document.querySelectorAll('.nav button[data-view]').forEach(button => {
-    button.classList.toggle('active', button.dataset.view === id);
-  });
-
-  // Page titles
-  const titles = {
-    dashboard: 'Your Quarter V at a glance',
-    personalDashboard: 'My Academic Dashboard',
-    courses: 'Course Explorer',
-    calendarView: 'My Calendar',
-    events: 'Events & Tasks',
-    students: 'My Student Notes',
-    community: 'Cohort Directory & Login'
-  };
-
-  const titleElement = document.getElementById('pageTitle');
-
-  if (titleElement) {
-    titleElement.textContent = titles[id] || 'EPGP-18 Planner';
-  }
-
-  // Load the selected page
-  try {
-
-    const pageActions = {
-      dashboard: renderDashboard,
-      personalDashboard: renderPersonalDashboard,
-      courses: renderCourses,
-      calendarView: renderCalendar,
-      events: renderEvents,
-      students: renderStudents,
-      community: initCommunity
-    };
-
-    if (typeof pageActions[id] === 'function') {
-      pageActions[id]();
-    }
-
-  } catch (error) {
-    console.error('Page loading error:', id, error);
-    toast('Unable to load ' + id + ': ' + error.message);
-  }
-
-  window.scrollTo(0, 0);
-}
-
-
-// Centralized navigation event handler
-document.addEventListener('click', function(event) {
-
-  const button = event.target.closest('.nav button[data-view]');
-
-  if (!button) return;
-
-  event.preventDefault();
-
-  showView(button.dataset.view);
-
-});
-
+function showView(id){document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id===id));document.querySelectorAll('.nav button[data-view]').forEach(x=>x.classList.toggle('active',x.dataset.view===id));const titles={dashboard:'Your Quarter V at a glance',courses:'Explore your Quarter V subjects',calendarView:'My personalised calendar',events:'Events & academic reminders',students:'Student directory'};$('pageTitle').textContent=titles[id];if(id==='calendarView')renderCalendar();if(id==='events')renderEvents();if(id==='students')renderStudents();if(id==='courses')renderCourses();if(id==='community')initCommunity();window.scrollTo(0,0)}
+document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>showView(b.dataset.view));
+  document.querySelectorAll('[data-view="personalDashboard"]').forEach(b=>b.addEventListener('click',renderPersonalDashboard));
 function courseColor(id){let t=Number(id.split('|')[0]);return TRACKS[t]||TRACKS[1]}
 function renderLegend(el){$(el).innerHTML=Object.entries(TRACKS).map(([n,t])=>`<span><i style="background:${t.c}"></i>${t.emoji} ${t.name}</span>`).join('')}
 function renderCourses(){let track=$('trackFilter').value,query=$('courseSearch').value.toLowerCase(),sf=$('selectionFilter').value;let arr=courseMeta.filter(c=>(track==='all'||String(c.track)===track)&&(`${c.course} ${c.code} ${c.faculty}`.toLowerCase().includes(query))&&(sf==='all'||(sf==='selected'?selected.includes(courseId(c)):!selected.includes(courseId(c)))));$('courseGrid').innerHTML=arr.map(c=>{let id=courseId(c),t=TRACKS[c.track],on=selected.includes(id);return `<article class="coursecard ${on?'selected':''}" style="--track:${t.c}"><button class="selectbtn" onclick="toggleCourse('${encodeURIComponent(id).replace(/'/g,'%27')}')">${on?'✓ Selected':'＋ Select'}</button><div class="code">${c.code} · ${t.emoji} ${t.name}</div><h4>${c.course}</h4><p>👨‍🏫 ${c.faculties.join(' · ')}</p><p>🗓️ ${c.sessions} scheduled sessions · Quarter V</p><p>📍 EPGP-18 · ${c.batch||'IIMK'}</p><button class="btn light small" style="margin-top:10px" onclick="openCourseRoster('${encodeURIComponent(id).replace(/'/g,'%27')}')">👥 View classmates</button></article>`}).join('')||'<div class="empty">No courses match your filters.</div>';renderLegend('legend')}
@@ -767,127 +693,13 @@ async function deleteAcademicGrade(id){
   `).join('') ||
   '<div class="empty">No courses selected. Choose your electives in Course Explorer.</div>';
 
-async function loadCourseAttendance(course) {
-  if (!cloudConfigured()) return {};
-
-  try {
-    if (!cloud) {
-      cloud = window.supabase.createClient(
-        SUPABASE_URL,
-        SUPABASE_PUBLISHABLE_KEY
-      );
-    }
-
-    const { data: { session } } = await cloud.auth.getSession();
-    if (!session) return {};
-
-    const { data, error } = await cloud
-      .from('course_attendance')
-      .select('session_date, attendance_status')
-      .eq('user_id', session.user.id)
-      .eq('quarter', 5)
-      .eq('track', Number(course.track))
-      .eq('course_code', course.code);
-
-    if (error) throw error;
-
-    return Object.fromEntries(
-      (data || []).map(row => [
-        row.session_date,
-        row.attendance_status
-    ? row.attendance_status.charAt(0).toUpperCase() + row.attendance_status.slice(1)
-    : ''
-      ])
-    );
-  } catch (error) {
-    console.error('Attendance loading error:', error);
-    toast('Could not load saved attendance.');
-    return {};
-  }
-}
-
-async function saveCourseAttendance(course, sessionDate, status) {
-  if (!cloudConfigured()) {
-    toast('Attendance cloud service is not configured.');
-    return;
-  }
-
-  try {
-    if (!cloud) {
-      cloud = window.supabase.createClient(
-        SUPABASE_URL,
-        SUPABASE_PUBLISHABLE_KEY
-      );
-    }
-
-    const { data: { session } } = await cloud.auth.getSession();
-
-    if (!session) {
-      toast('Please sign in first to save attendance.');
-      showView('community');
-      return;
-    }
-
- const normalizedStatus = String(status ?? '')
-  .trim()
-  .toLowerCase();
-
-console.log('ATTENDANCE DEBUG:', {
-  originalStatus: status,
-  normalizedStatus: normalizedStatus,
-  courseCode: course.code,
-  track: course.track,
-  sessionDate: sessionDate
-});
-
-if (!['present', 'absent', 'leave'].includes(normalizedStatus)) {
-  throw new Error('Invalid attendance status: ' + normalizedStatus);
-}
-
-const { error } = await cloud
-  .from('course_attendance')
-  .upsert({
-    user_id: session.user.id,
-    quarter: 5,
-    track: Number(course.track),
-    course_code: course.code,
-    course_name: course.course,
-    session_date: sessionDate,
-    attendance_status: normalizedStatus,
-    updated_at: new Date().toISOString()
-  }, {
-    onConflict: 'user_id,quarter,track,course_code,session_date'
-  });
-
-    if (error) throw error;
-
-    toast('Attendance saved successfully.');
-    if (typeof loadCourseAttendance === 'function') {
-      await loadCourseAttendance(course);
-    }
-  } catch (error) {
-    console.error('Attendance save error:', error);
-   toast('Attendance error: ' + (error?.message || JSON.stringify(error)));
-  }
-}
-window.markCourseAttendance = async function(enc, sessionDate, status) {
-  const id = decodeURIComponent(enc);
-  const course = courseMeta.find(x => courseId(x) === id);
-
-  if (!course) return;
-
-  await saveCourseAttendance(course, sessionDate, status);
-  await window.showSelectedCourseDetails(enc);
-};
-  window.showSelectedCourseDetails = async function(enc) {
-    
+  window.showSelectedCourseDetails = function(enc) {
     const id = decodeURIComponent(enc);
     const c = courseMeta.find(x => courseId(x) === id);
     if (!c) return;
 
     const classes = SCHEDULE.filter(r => courseId(r) === id);
     const links = WHATSAPP_GROUPS[`${c.track}|${c.code}`] || [];
-    const attendance = await loadCourseAttendance(c);
 
     $('pdSelectedCourses').innerHTML = `
       <button class="btn light small" onclick="renderPersonalDashboard()">← Back to my courses</button>
@@ -897,11 +709,6 @@ window.markCourseAttendance = async function(enc, sessionDate, status) {
       <p><b>Faculty:</b> ${c.faculties.join(' · ') || 'Not available'}</p>
       <p><b>Scheduled sessions:</b> ${classes.length}</p>
       <h4 style="margin-top:18px">🗓️ Course Schedule</h4>
-            <h4 style="margin-top:18px">📊 Attendance</h4>
-      <div class="panel" style="padding:12px;margin-bottom:12px">
-        <div id="attendanceSummary" class="sub">Attendance percentage will appear here.</div>
-      </div>
-      <div id="attendanceControls"></div>
       ${classes.slice(0,12).map(r => `
         <div class="upcoming">
           <strong>${r.date}</strong>
@@ -914,45 +721,7 @@ window.markCourseAttendance = async function(enc, sessionDate, status) {
           Join WhatsApp Group${links.length > 1 ? ' ' + (i+1) : ''} ↗
         </a></p>
       `).join('') || '<p class="sub">WhatsApp group link not available for this elective.</p>'}
-        `;
-
-    const marked = Object.values(attendance).filter(
-      status => status === 'Present' || status === 'Absent'
-    ).length;
-
-    const present = Object.values(attendance).filter(
-      status => status === 'Present'
-    ).length;
-
-    const percentage = marked
-      ? Math.round((present / marked) * 100)
-      : 0;
-
-    $('attendanceSummary').innerHTML =
-      `<strong>${percentage}%</strong> attendance · ${present} Present · ${marked - present} Absent · ${classes.length - marked} Not marked`;
-
-    const attendanceKey = encodeURIComponent(id);
-
-    $('attendanceControls').innerHTML = classes.map(r => {
-      const status = attendance[r.date] || '';
-
-      return `
-        <div class="upcoming">
-          <strong>${r.date}</strong>
-          <p>${r.time} · ${r.faculty}</p>
-          <button class="btn ${status === 'Present' ? 'gold' : 'light'} small"
-            onclick="markCourseAttendance('${attendanceKey}','${r.date}','Present')">
-            Present
-          </button>
-          <button class="btn ${status === 'Absent' ? 'gold' : 'light'} small"
-            onclick="markCourseAttendance('${attendanceKey}','${r.date}','Absent')">
-            Absent
-          </button>
-          <span class="pill">${status || 'Not marked'}</span>
-        </div>
-      `;
-    }).join('') || '<p class="empty">No sessions available.</p>';
-
+    `;
   };
   }
 
