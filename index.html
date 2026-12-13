@@ -775,7 +775,7 @@ async function saveCourseAttendance(course, sessionDate, status) {
     }
   } catch (error) {
     console.error('Attendance save error:', error);
-    toast('Could not save attendance. Please try again.');
+   toast('Attendance error: ' + (error?.message || JSON.stringify(error)));
   }
 }
 window.markCourseAttendance = async function(enc, sessionDate, status) {
