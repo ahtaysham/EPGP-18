@@ -754,20 +754,36 @@ async function saveCourseAttendance(course, sessionDate, status) {
       return;
     }
 
-    const { error } = await cloud
-      .from('course_attendance')
-      .upsert({
-        user_id: session.user.id,
-        quarter: 5,
-        track: Number(course.track),
-        course_code: course.code,
-        course_name: course.course,
-        session_date: sessionDate,
-        attendance_status: String(status).toLowerCase(),
-        updated_at: new Date().toISOString()
-      }, {
-        onConflict: 'user_id,quarter,track,course_code,session_date'
-      });
+ const normalizedStatus = String(status ?? '')
+  .trim()
+  .toLowerCase();
+
+console.log('ATTENDANCE DEBUG:', {
+  originalStatus: status,
+  normalizedStatus: normalizedStatus,
+  courseCode: course.code,
+  track: course.track,
+  sessionDate: sessionDate
+});
+
+if (!['present', 'absent', 'leave'].includes(normalizedStatus)) {
+  throw new Error('Invalid attendance status: ' + normalizedStatus);
+}
+
+const { error } = await cloud
+  .from('course_attendance')
+  .upsert({
+    user_id: session.user.id,
+    quarter: 5,
+    track: Number(course.track),
+    course_code: course.code,
+    course_name: course.course,
+    session_date: sessionDate,
+    attendance_status: normalizedStatus,
+    updated_at: new Date().toISOString()
+  }, {
+    onConflict: 'user_id,quarter,track,course_code,session_date'
+  });
 
     if (error) throw error;
 
