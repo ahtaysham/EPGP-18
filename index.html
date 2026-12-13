@@ -374,11 +374,6 @@ let students = loadArray('iimk_students');
 
 let monthCursor = new Date(2026, 11, 1);
 
-let selected=JSON.parse(localStorage.getItem('iimk_selected')||'null')||defaults.filter(id=>courseMeta.some(c=>courseId(c)===id));
- const commonSubjectIds=['0|LCA|Leadership and Cost Accountability','0|IB|International Business','0|BPP|Business Project Plan'];
- selected=[...new Set([...selected,...commonSubjectIds])];
-let events=JSON.parse(localStorage.getItem('iimk_events')||'[]'),students=JSON.parse(localStorage.getItem('iimk_students')||'[]');
-let monthCursor=new Date(2026,11,1);
 const $=id=>document.getElementById(id),save=()=>{localStorage.setItem('iimk_selected',JSON.stringify(selected));localStorage.setItem('iimk_events',JSON.stringify(events));localStorage.setItem('iimk_students',JSON.stringify(students));};
  save();
 const fmtDate=s=>new Date(s+'T12:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'});
