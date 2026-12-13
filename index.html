@@ -822,7 +822,45 @@ window.markCourseAttendance = async function(enc, sessionDate, status) {
           Join WhatsApp Group${links.length > 1 ? ' ' + (i+1) : ''} ↗
         </a></p>
       `).join('') || '<p class="sub">WhatsApp group link not available for this elective.</p>'}
-    `;
+        `;
+
+    const marked = Object.values(attendance).filter(
+      status => status === 'Present' || status === 'Absent'
+    ).length;
+
+    const present = Object.values(attendance).filter(
+      status => status === 'Present'
+    ).length;
+
+    const percentage = marked
+      ? Math.round((present / marked) * 100)
+      : 0;
+
+    $('attendanceSummary').innerHTML =
+      `<strong>${percentage}%</strong> attendance · ${present} Present · ${marked - present} Absent · ${classes.length - marked} Not marked`;
+
+    const attendanceKey = encodeURIComponent(id);
+
+    $('attendanceControls').innerHTML = classes.map(r => {
+      const status = attendance[r.date] || '';
+
+      return `
+        <div class="upcoming">
+          <strong>${r.date}</strong>
+          <p>${r.time} · ${r.faculty}</p>
+          <button class="btn ${status === 'Present' ? 'gold' : 'light'} small"
+            onclick="markCourseAttendance('${attendanceKey}','${r.date}','Present')">
+            Present
+          </button>
+          <button class="btn ${status === 'Absent' ? 'gold' : 'light'} small"
+            onclick="markCourseAttendance('${attendanceKey}','${r.date}','Absent')">
+            Absent
+          </button>
+          <span class="pill">${status || 'Not marked'}</span>
+        </div>
+      `;
+    }).join('') || '<p class="empty">No sessions available.</p>';
+
   };
   }
 
