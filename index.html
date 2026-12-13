@@ -721,6 +721,8 @@ async function loadCourseAttendance(course) {
       (data || []).map(row => [
         row.session_date,
         row.attendance_status
+    ? row.attendance_status.charAt(0).toUpperCase() + row.attendance_status.slice(1)
+    : ''
       ])
     );
   } catch (error) {
@@ -761,7 +763,7 @@ async function saveCourseAttendance(course, sessionDate, status) {
         course_code: course.code,
         course_name: course.course,
         session_date: sessionDate,
-        attendance_status: status,
+        attendance_status: String(status).toLowerCase(),
         updated_at: new Date().toISOString()
       }, {
         onConflict: 'user_id,quarter,track,course_code,session_date'
