@@ -419,13 +419,13 @@ function attendanceSessions(){const today=new Date();today.setHours(23,59,59,999
 function attendanceStatus(r){return attendanceRecords[attendanceKey(r)]||'';}
 function setAttendance(key,status){try{key=decodeURIComponent(key)}catch(e){}if(status)attendanceRecords[key]=status;else delete attendanceRecords[key];try{localStorage.setItem(ATT_KEY,JSON.stringify(attendanceRecords));}catch(e){toast('Could not save attendance in this browser');return;}renderAttendance();toast('Attendance saved');}
 function renderAttendance(){
- const sessions=attendanceSessions(),filter=$('attCourseFilter')?.value||'all',sf=$('attStatusFilter')?.value||'all';
- const courseList=[...new Map(sessions.map(r=>[courseId(r),r])).values()];
+ const sessions=attendanceSessions(),allScheduled=selectedSessions(),filter=$('attCourseFilter')?.value||'all',sf=$('attStatusFilter')?.value||'all';
+ const courseList=[...new Map(allScheduled.map(r=>[courseId(r),r])).values()];
  const old=filter;$('attCourseFilter').innerHTML='<option value="all">All selected courses</option>'+courseList.map(c=>`<option value="${escHtml(courseId(c))}">${escHtml(c.code+' — '+c.course)}</option>`).join('');if([...$('attCourseFilter').options].some(o=>o.value===old))$('attCourseFilter').value=old;
- const marked=sessions.filter(r=>attendanceStatus(r)),present=marked.filter(r=>attendanceStatus(r)==='Present').length;
- $('attConducted').textContent=marked.length;$('attPresent').textContent=present;$('attOverall').textContent=marked.length?Math.round(present/marked.length*100)+'%':'—';
+ const marked=sessions.filter(r=>attendanceStatus(r)),present=allScheduled.filter(r=>attendanceStatus(r)==='Present').length;
+ $('attConducted').textContent=marked.length;$('attPresent').textContent=present;$('attOverall').textContent=allScheduled.length?Math.round(present/allScheduled.length*100)+'%':'—';
  $('attSessionCount').textContent=sessions.length+' completed sessions';
- $('attCourseSummary').innerHTML=courseList.map(c=>{const rows=sessions.filter(r=>courseId(r)===courseId(c)),m=rows.filter(r=>attendanceStatus(r)),p=m.filter(r=>attendanceStatus(r)==='Present').length,pct=m.length?Math.round(p/m.length*100):null;return `<div class="att-summary"><h4>${escHtml(c.code)} · ${escHtml(c.course)}</h4><div class="att-course-label">${m.length} of ${rows.length} sessions marked</div><div class="att-pct">${pct===null?'—':pct+'%'}</div><div class="att-course-label">Present ${p} · Absent ${m.filter(r=>attendanceStatus(r)==='Absent').length} · Leave ${m.filter(r=>attendanceStatus(r)==='Leave').length}</div></div>`}).join('')||'<div class="empty">Select your courses in Course Explorer to start tracking attendance.</div>';
+ $('attCourseSummary').innerHTML=courseList.map(c=>{const rows=allScheduled.filter(r=>courseId(r)===courseId(c)),done=sessions.filter(r=>courseId(r)===courseId(c)),p=rows.filter(r=>attendanceStatus(r)==='Present').length,m=done.filter(r=>attendanceStatus(r)),pct=rows.length?Math.round(p/rows.length*100):null;return `<div class="att-summary"><h4>${escHtml(c.code)} · ${escHtml(c.course)}</h4><div class="att-course-label">${p} of ${rows.length} classes attended</div><div class="att-pct">${pct===null?'—':pct+'%'}</div><div class="att-course-label">Marked: ${m.length} · Absent ${m.filter(r=>attendanceStatus(r)==='Absent').length} · Leave ${m.filter(r=>attendanceStatus(r)==='Leave').length}</div></div>`}).join('')||'<div class="empty">Select your courses in Course Explorer to start tracking attendance.</div>';
  const visible=sessions.filter(r=>(filter==='all'||courseId(r)===filter)&&(sf==='all'||(sf==='unmarked'?!attendanceStatus(r):attendanceStatus(r)===sf)));
  $('attRows').innerHTML=visible.map(r=>{const key=attendanceKey(r),st=attendanceStatus(r);return `<tr><td>${fmtDate(r.date)}</td><td><b>${escHtml(r.code)}</b><br><span class="att-course-label">${escHtml(r.course)}</span></td><td>${escHtml(r.time)}</td><td><div class="att-actions">${['Present','Absent','Leave'].map(x=>`<button class="${st===x?'chosen':''}" onclick="setAttendance('${encodeURIComponent(key)}','${x}')">${x}</button>`).join('')}<button onclick="setAttendance('${encodeURIComponent(key)}','')" title="Clear">×</button></div></td></tr>`}).join('')||'<tr><td colspan="4" class="empty">No sessions match this filter.</td></tr>';
 }
@@ -822,15 +822,14 @@ async function deleteAcademicGrade(id){
   $('pdUpcoming').textContent = upcoming.length;
   $('pdTasks').textContent = pending.length;
 
-  // Attendance percentage = Present classes / all completed scheduled classes.
-  // Upcoming classes are excluded; unmarked completed classes remain in the denominator.
-  const completedAttendanceSessions = attendanceSessions();
-  const attendedClasses = completedAttendanceSessions.filter(r => attendanceStatus(r) === 'Present').length;
-  const totalCompletedClasses = completedAttendanceSessions.length;
-  $('pdAttendancePct').textContent = totalCompletedClasses
-    ? Math.round(attendedClasses / totalCompletedClasses * 100) + '%'
+  // Attendance percentage = Present classes / all scheduled classes in selected courses.
+  // All scheduled sessions remain in the denominator, including future sessions.
+  const attendedClasses = sessions.filter(r => attendanceStatus(r) === 'Present').length;
+  const totalScheduledClasses = sessions.length;
+  $('pdAttendancePct').textContent = totalScheduledClasses
+    ? Math.round(attendedClasses / totalScheduledClasses * 100) + '%'
     : '—';
-  $('pdAttendanceCount').textContent = `${attendedClasses} of ${totalCompletedClasses} classes attended`;
+  $('pdAttendanceCount').textContent = `${attendedClasses} of ${totalScheduledClasses} classes attended`;
 
   $('pdUpcomingList').innerHTML = upcoming.slice(0,6).map(r =>
     `<div class="upcoming">
