@@ -1388,8 +1388,19 @@ window.hubDownloadResource=async function(id){
 })();
 </script>
 
- <script>
-// V2 staging: service worker intentionally disabled to avoid affecting the live root app.
+ 
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./service-worker.js', {
+      scope: './'
+    }).then(registration => {
+      console.log('EPGP Planner service worker registered:', registration.scope);
+    }).catch(error => {
+      console.error('Service worker registration failed:', error);
+    });
+  });
+}
+</script>
 
- </script>
 </body></html>
