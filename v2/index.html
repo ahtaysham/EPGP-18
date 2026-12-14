@@ -29,7 +29,7 @@
 .att-actions{display:flex;gap:5px;flex-wrap:wrap}.att-actions button{padding:6px 8px;border-radius:8px;border:1px solid var(--line);font-size:10px;background:#fff;color:var(--ink)}
 .att-actions button.chosen{background:var(--navy);color:#fff;border-color:var(--navy)}
 .att-course-label{font-size:10px;color:var(--muted)}
-@media(max-width:600px){#attendanceView .stats{grid-template-columns:repeat(3,1fr)!important;gap:6px}#attendanceView .stat{padding:9px}#attendanceView .stat strong{font-size:17px}#attendanceView table{font-size:10px}#attendanceView th,#attendanceView td{padding:8px 6px}}
+@media(max-width:600px){#attendanceView .stats{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:6px}#attendanceView .stat{padding:9px}#attendanceView .stat strong{font-size:17px}#attendanceView table{font-size:10px}#attendanceView th,#attendanceView td{padding:8px 6px}}
 </style></head><body>
 <div class="shell">
 <aside class="sidebar"><div class="brand"><img class="brand-logo" src="../assets/iimk-logo-transparent.png" alt="IIM Kozhikode logo"><div><b>EPGP18 BATCH</b><small>IIM Kozhikode · Quarter V</small></div></div>
@@ -112,12 +112,6 @@
       <div class="symbol">📝</div>
       <strong id="pdTasks">0</strong>
       <span>My pending tasks</span>
-    </div>
-    <div class="stat pd-attendance-stat">
-      <div class="symbol">🎯</div>
-      <strong id="pdAttendancePct">—</strong>
-      <span>Attendance percentage</span>
-      <small id="pdAttendanceCount" class="sub" style="display:block;margin-top:5px">0 of 0 classes attended</small>
     </div>
   </div>
 
@@ -220,10 +214,9 @@
 <section class="view" id="attendanceView">
  <div class="panel">
   <div class="panelhead"><div><h3>📋 My class attendance</h3><div class="sub">Mark attendance for completed sessions in your selected Quarter V courses.</div></div><button class="btn outline small" onclick="attendanceExport()">Export CSV</button></div>
-  <div class="stats" style="grid-template-columns:repeat(3,1fr);margin:12px 0">
+  <div class="stats" style="grid-template-columns:repeat(2,minmax(0,1fr));margin:12px 0">
    <div class="stat"><div class="symbol">📚</div><strong id="attConducted">0</strong><span>Recorded sessions</span></div>
    <div class="stat"><div class="symbol">✅</div><strong id="attPresent">0</strong><span>Present</span></div>
-   <div class="stat"><div class="symbol">🎯</div><strong id="attOverall">—</strong><span>Overall attendance</span></div>
   </div>
   <div class="filters">
    <select class="field" id="attCourseFilter" onchange="renderAttendance()"><option value="all">All selected courses</option></select>
@@ -423,7 +416,7 @@ function renderAttendance(){
  const courseList=[...new Map(allScheduled.map(r=>[courseId(r),r])).values()];
  const old=filter;$('attCourseFilter').innerHTML='<option value="all">All selected courses</option>'+courseList.map(c=>`<option value="${escHtml(courseId(c))}">${escHtml(c.code+' — '+c.course)}</option>`).join('');if([...$('attCourseFilter').options].some(o=>o.value===old))$('attCourseFilter').value=old;
  const marked=sessions.filter(r=>attendanceStatus(r)),present=allScheduled.filter(r=>attendanceStatus(r)==='Present').length;
- $('attConducted').textContent=marked.length;$('attPresent').textContent=present;$('attOverall').textContent=allScheduled.length?Math.round(present/allScheduled.length*100)+'%':'—';
+ $('attConducted').textContent=marked.length;$('attPresent').textContent=present;
  $('attSessionCount').textContent=sessions.length+' completed sessions';
  $('attCourseSummary').innerHTML=courseList.map(c=>{const rows=allScheduled.filter(r=>courseId(r)===courseId(c)),done=sessions.filter(r=>courseId(r)===courseId(c)),p=rows.filter(r=>attendanceStatus(r)==='Present').length,m=done.filter(r=>attendanceStatus(r)),pct=rows.length?Math.round(p/rows.length*100):null;return `<div class="att-summary"><h4>${escHtml(c.code)} · ${escHtml(c.course)}</h4><div class="att-course-label">${p} of ${rows.length} classes attended</div><div class="att-pct">${pct===null?'—':pct+'%'}</div><div class="att-course-label">Marked: ${m.length} · Absent ${m.filter(r=>attendanceStatus(r)==='Absent').length} · Leave ${m.filter(r=>attendanceStatus(r)==='Leave').length}</div></div>`}).join('')||'<div class="empty">Select your courses in Course Explorer to start tracking attendance.</div>';
  const visible=sessions.filter(r=>(filter==='all'||courseId(r)===filter)&&(sf==='all'||(sf==='unmarked'?!attendanceStatus(r):attendanceStatus(r)===sf)));
@@ -821,15 +814,6 @@ async function deleteAcademicGrade(id){
   $('pdSessions').textContent = sessions.length;
   $('pdUpcoming').textContent = upcoming.length;
   $('pdTasks').textContent = pending.length;
-
-  // Attendance percentage = Present classes / all scheduled classes in selected courses.
-  // All scheduled sessions remain in the denominator, including future sessions.
-  const attendedClasses = sessions.filter(r => attendanceStatus(r) === 'Present').length;
-  const totalScheduledClasses = sessions.length;
-  $('pdAttendancePct').textContent = totalScheduledClasses
-    ? Math.round(attendedClasses / totalScheduledClasses * 100) + '%'
-    : '—';
-  $('pdAttendanceCount').textContent = `${attendedClasses} of ${totalScheduledClasses} classes attended`;
 
   $('pdUpcomingList').innerHTML = upcoming.slice(0,6).map(r =>
     `<div class="upcoming">
