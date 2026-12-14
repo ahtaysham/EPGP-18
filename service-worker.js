@@ -1,5 +1,5 @@
 
-const CACHE_NAME = 'epgp18-shell-v1';
+const CACHE_NAME = 'epgp18-shell-v2';
 
 const APP_SHELL = [
   './',
