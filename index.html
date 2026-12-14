@@ -325,6 +325,7 @@
  <div class="formgroup wide"><label>Submission link (optional)</label><input type="url" name="submission_url" placeholder="https://..."></div>
  <div class="formgroup wide"><label><input type="checkbox" id="taskOfficialDeadline" style="width:auto"> This is an official deadline (administrator only)</label></div>
  </div><div class="task-notice">Default reminder schedule: 7 days, 3 days, 1 day and at the deadline. Official deadlines are locked to administrator publishing.</div><div class="row" style="justify-content:flex-end;margin-top:16px"><button type="button" class="btn light" onclick="closeModal('taskModal')">Cancel</button><button class="btn gold" id="saveTaskBtn">Save task</button></div></form></div></div>
+<div class="modalback" id="subtaskModal"><div class="modal"><div class="panelhead"><div><h3>🧩 Member responsibilities</h3><div class="sub" id="subtaskTaskLabel"></div></div><button class="btn light small" onclick="closeModal('subtaskModal')">✕</button></div><form id="subtaskForm"><div class="formgrid"><div class="formgroup wide"><label>Responsibility *</label><input name="title" required maxlength="240" placeholder="e.g. Prepare market analysis"></div><div class="formgroup wide"><label>Instructions</label><textarea name="description" placeholder="Describe the expected output"></textarea></div><div class="formgroup"><label>Assign to *</label><select name="assigned_to" id="subtaskAssignee" required></select></div><div class="formgroup"><label>Internal deadline</label><input name="due_at" type="datetime-local"></div></div><div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn gold" id="saveSubtaskBtn">Add responsibility</button></div></form><div id="subtaskList" style="margin-top:14px"></div></div></div>
 <div class="toast" id="toast"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script>
 <script>
@@ -1097,6 +1098,7 @@ function taskToast(msg){if(typeof toast==='function')toast(msg);}
 let academicTaskGroups=[];
 let taskGroupMembersCache={};
 let taskAssignmentsCache=[];
+let taskSubtasksCache=[];let activeSubtaskTaskId=null;
 function profileLabel(p){return `${p.full_name||'Student'}${p.roll_number?' · '+p.roll_number:''}`;}
 function memberCheckboxHtml(p,checked=false){return `<label style="display:flex;align-items:center;gap:8px;padding:6px 2px;font-size:12px"><input type="checkbox" class="task-member-check" value="${taskEsc(p.id)}" ${checked?'checked':''} style="width:auto">${taskEsc(profileLabel(p))}</label>`;}
 async function loadAcademicTaskGroups(){
@@ -1201,7 +1203,7 @@ async function loadAcademicTasks(){
   const {data:adminRow,error:adminErr}=await cloud.from('app_admins').select('role').eq('user_id',cloudUser.id).maybeSingle();
   if(adminErr)throw adminErr;taskIsAdmin=!!adminRow;$('taskCohortOption').disabled=!taskIsAdmin;
   const {data,error}=await cloud.from('academic_tasks').select('*').order('due_at',{ascending:true});if(error)throw error;
-  academicTasks=data||[];window.academicTasksCache=academicTasks;const taskIds=academicTasks.map(t=>t.id);taskAssignmentsCache=[];if(taskIds.length){const {data:assignments,error:assignmentError}=await cloud.from('task_assignees').select('*').in('task_id',taskIds);if(assignmentError)console.warn('Could not load individual task assignments:',assignmentError.message);else taskAssignmentsCache=assignments||[];}$('taskSyncStatus').textContent='Synced';await loadAcademicTaskGroups();
+  academicTasks=data||[];window.academicTasksCache=academicTasks;const taskIds=academicTasks.map(t=>t.id);taskAssignmentsCache=[];if(taskIds.length){const {data:assignments,error:assignmentError}=await cloud.from('task_assignees').select('*').in('task_id',taskIds);if(assignmentError)console.warn('Could not load individual task assignments:',assignmentError.message);else taskAssignmentsCache=assignments||[];}taskSubtasksCache=[];if(taskIds.length){const {data:subs,error:subErr}=await cloud.from('task_subtasks').select('*').in('task_id',taskIds).order('created_at');if(subErr)console.warn('Could not load subtasks:',subErr.message);else taskSubtasksCache=subs||[];}$('taskSyncStatus').textContent='Synced';await loadAcademicTaskGroups();
   $('taskListSub').textContent=taskIsAdmin?'Personal, official cohort and group tasks · Administrator access':'Your personal, official cohort and group tasks';
   renderAcademicTasks();if(typeof renderCalendar==='function'&&$('calendarView')?.classList.contains('active'))renderCalendar();
   await checkTaskReminders();
@@ -1219,9 +1221,51 @@ function renderGroupAssignmentTracker(){
  host.innerHTML=tasks.map(t=>{
   const g=groupsById.get(t.group_id),assignments=taskAssignmentsCache.filter(a=>a.task_id===t.id);
   const total=assignments.length,done=assignments.filter(a=>a.status==='completed').length,active=assignments.filter(a=>a.status==='in_progress').length,pct=total?Math.round(done/total*100):0;
-  const rows=assignments.map(a=>{const p=cloudProfiles.find(x=>x.id===a.user_id);const label=p?profileLabel(p):(a.user_id===cloudUser?.id?'You':'Group member');return `<div class="task-assignee-row" style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 0;border-top:1px solid #edf0f5"><span>${taskEsc(label)}</span><span class="task-chip">${taskEsc((a.status||'pending').replace('_',' ').toUpperCase())}</span></div>`;}).join('');
-  return `<div class="task-item"><span class="task-mark" style="background:${taskIsOverdue(t)?'#c84b43':'#5276a5'}"></span><div class="task-main"><strong>${taskEsc(t.title)}</strong><div class="task-meta">${taskEsc(g?.name||'Study group')} · ${taskEsc(t.course_code||'General')} · Due ${taskEsc(taskDateLabel(t.due_at))}</div><div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0"><span class="task-chip">${total} assigned</span><span class="task-chip">${done} completed</span><span class="task-chip">${active} in progress</span><span class="task-chip">${Math.max(0,total-done-active)} pending</span></div><div style="height:8px;background:#e9edf4;border-radius:8px;overflow:hidden"><div style="height:100%;width:${pct}%;background:#4d8b70;border-radius:8px"></div></div><div class="task-meta" style="margin-top:5px">${pct}% individual assignments completed</div>${rows||'<div class="task-meta">No individual responsibilities assigned yet.</div>'}</div></div>`;
+  const subtasks=taskSubtasksCache.filter(s=>s.task_id===t.id);const rows=assignments.map(a=>{const p=cloudProfiles.find(x=>x.id===a.user_id);const label=p?profileLabel(p):(a.user_id===cloudUser?.id?'You':'Group member');return `<div class="task-assignee-row" style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 0;border-top:1px solid #edf0f5"><span>${taskEsc(label)}</span><span class="task-chip">${taskEsc((a.status||'pending').replace('_',' ').toUpperCase())}</span></div>`;}).join('');
+  return `<div class="task-item"><span class="task-mark" style="background:${taskIsOverdue(t)?'#c84b43':'#5276a5'}"></span><div class="task-main"><strong>${taskEsc(t.title)}</strong><div class="task-meta">${taskEsc(g?.name||'Study group')} · ${taskEsc(t.course_code||'General')} · Due ${taskEsc(taskDateLabel(t.due_at))}</div><div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0"><span class="task-chip">${total} assigned</span><span class="task-chip">${done} completed</span><span class="task-chip">${active} in progress</span><span class="task-chip">${Math.max(0,total-done-active)} pending</span></div><div style="height:8px;background:#e9edf4;border-radius:8px;overflow:hidden"><div style="height:100%;width:${pct}%;background:#4d8b70;border-radius:8px"></div></div><div class="task-meta" style="margin-top:5px">${pct}% individual assignments completed</div>${rows||'<div class="task-meta">No individual responsibilities assigned yet.</div>'}<div style="margin-top:10px"><button class="btn light small" onclick="openSubtaskManager('${t.id}')">Manage responsibilities (${subtasks.length})</button></div></div></div>`;
  }).join('');
+}
+async function openSubtaskManager(taskId){
+ const t=academicTasks.find(x=>x.id===taskId);if(!t)return;
+ activeSubtaskTaskId=taskId;$('subtaskTaskLabel').textContent=t.title;
+ const assigned=taskAssignmentsCache.filter(a=>a.task_id===taskId);
+ const members=assigned.length?assigned.map(a=>({id:a.user_id})):((taskGroupMembersCache[t.group_id]||[]).map(id=>({id})));
+ const options=members.map(m=>{const p=cloudProfiles.find(x=>x.id===m.id);return `<option value="${taskEsc(m.id)}">${taskEsc(p?profileLabel(p):(m.id===cloudUser?.id?'You':'Group member'))}</option>`}).join('');
+ $('subtaskAssignee').innerHTML=options||`<option value="${taskEsc(cloudUser.id)}">You</option>`;
+ $('subtaskModal').classList.add('show');renderSubtaskList();
+}
+async function renderSubtaskList(){
+ const host=$('subtaskList');if(!host||!activeSubtaskTaskId)return;
+ const items=taskSubtasksCache.filter(s=>s.task_id===activeSubtaskTaskId);
+ if(!items.length){host.innerHTML='<div class="task-empty">No responsibilities added yet.</div>';return;}
+ host.innerHTML=await Promise.all(items.map(async s=>{
+  const p=cloudProfiles.find(x=>x.id===s.assigned_to),files=Array.isArray(s.attachment_urls)?s.attachment_urls:[];
+  const links=await Promise.all(files.map(async f=>{const {data}=await cloud.storage.from('group-task-files').createSignedUrl(f.path,3600);return data?.signedUrl?`<a href="${taskEsc(data.signedUrl)}" target="_blank" rel="noopener">${taskEsc(f.name||'Open attachment')} ↗</a>`:''}));
+  return `<div class="task-item"><div class="task-main"><strong>${taskEsc(s.title)}</strong><div class="task-meta">${taskEsc(p?profileLabel(p):(s.assigned_to===cloudUser?.id?'You':'Group member'))}${s.due_at?' · Due '+taskEsc(taskDateLabel(s.due_at)):''}</div>${s.description?`<div class="task-meta">${taskEsc(s.description)}</div>`:''}<div class="task-actions"><select class="field" style="max-width:150px" onchange="updateSubtaskStatus('${s.id}',this.value)"><option value="pending" ${s.status==='pending'?'selected':''}>Pending</option><option value="in_progress" ${s.status==='in_progress'?'selected':''}>In progress</option><option value="completed" ${s.status==='completed'?'selected':''}>Completed</option></select><label class="btn light small" style="cursor:pointer">Upload file<input type="file" hidden onchange="uploadSubtaskFile('${s.id}',this.files[0])" accept=".pdf,.png,.jpg,.jpeg,.webp,.doc,.docx,.ppt,.pptx,.xls,.xlsx"></label></div><div class="task-meta">${links.filter(Boolean).join(' · ')||'No files submitted yet'}</div></div></div>`;
+ })).join('');
+}
+$('subtaskForm').addEventListener('submit',async e=>{
+ e.preventDefault();if(!activeSubtaskTaskId)return;const f=Object.fromEntries(new FormData(e.target));
+ const btn=$('saveSubtaskBtn');btn.disabled=true;btn.textContent='Adding…';
+ try{const {data,error}=await cloud.from('task_subtasks').insert({task_id:activeSubtaskTaskId,title:f.title.trim(),description:f.description||null,assigned_to:f.assigned_to,created_by:cloudUser.id,due_at:f.due_at?new Date(f.due_at).toISOString():null}).select().single();if(error)throw error;
+ taskSubtasksCache.push(data);e.target.reset();taskToast('Responsibility added');renderSubtaskList();await loadAcademicTasks();}
+ catch(err){taskToast('Could not add responsibility: '+err.message);}
+ finally{btn.disabled=false;btn.textContent='Add responsibility';}
+});
+async function updateSubtaskStatus(id,status){
+ try{const {data,error}=await cloud.from('task_subtasks').update({status,updated_at:new Date().toISOString()}).eq('id',id).select().maybeSingle();if(error)throw error;if(!data)throw new Error('No row updated; check your assignment permissions.');const i=taskSubtasksCache.findIndex(x=>x.id===id);if(i>=0)taskSubtasksCache[i]=data;taskToast('Responsibility progress updated');renderSubtaskList();renderGroupAssignmentTracker();}
+ catch(e){taskToast('Could not update responsibility: '+e.message);}
+}
+async function uploadSubtaskFile(subtaskId,file){
+ if(!file)return;if(file.size>20*1024*1024){taskToast('File exceeds the 20 MB limit');return;}
+ const allowed=['application/pdf','image/png','image/jpeg','image/webp','application/vnd.openxmlformats-officedocument.wordprocessingml.document','application/vnd.openxmlformats-officedocument.presentationml.presentation','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','application/msword','application/vnd.ms-powerpoint','application/vnd.ms-excel'];
+ if(!allowed.includes(file.type)){taskToast('File type not supported. Use PDF, Office documents or images.');return;}
+ const s=taskSubtasksCache.find(x=>x.id===subtaskId);if(!s)return;
+ try{const path=`${s.task_id}/${cloudUser.id}/${Date.now()}_${file.name.replace(/[^a-zA-Z0-9._-]/g,'_')}`;const {error:upErr}=await cloud.storage.from('group-task-files').upload(path,file,{upsert:false,contentType:file.type});if(upErr)throw upErr;
+ const attachments=[...(Array.isArray(s.attachment_urls)?s.attachment_urls:[]),{path,name:file.name,size:file.size,type:file.type}];
+ const {data,error}=await cloud.from('task_subtasks').update({attachment_urls:attachments,updated_at:new Date().toISOString()}).eq('id',subtaskId).select().maybeSingle();if(error)throw error;if(!data)throw new Error('File uploaded but the responsibility record could not be updated.');
+ const i=taskSubtasksCache.findIndex(x=>x.id===subtaskId);if(i>=0)taskSubtasksCache[i]=data;taskToast('File submitted successfully');renderSubtaskList();
+ }catch(e){taskToast('File upload failed: '+e.message);}
 }
 function renderAcademicTasks(){
  const host=$('academicTaskList');if(!host)return;const status=$('taskStatusFilter')?.value||'open',course=$('taskCourseFilter')?.value||'all',scope=$('taskScopeFilter')?.value||'all',q=($('taskSearch')?.value||'').toLowerCase();
