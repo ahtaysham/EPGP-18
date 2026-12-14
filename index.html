@@ -325,7 +325,7 @@
  <div class="formgroup wide"><label>Submission link (optional)</label><input type="url" name="submission_url" placeholder="https://..."></div>
  <div class="formgroup wide"><label><input type="checkbox" id="taskOfficialDeadline" style="width:auto"> This is an official deadline (administrator only)</label></div>
  </div><div class="task-notice">Default reminder schedule: 7 days, 3 days, 1 day and at the deadline. Official deadlines are locked to administrator publishing.</div><div class="row" style="justify-content:flex-end;margin-top:16px"><button type="button" class="btn light" onclick="closeModal('taskModal')">Cancel</button><button class="btn gold" id="saveTaskBtn">Save task</button></div></form></div></div>
-<div class="modalback" id="subtaskModal"><div class="modal"><div class="panelhead"><div><h3>🧩 Member responsibilities</h3><div class="sub" id="subtaskTaskLabel"></div></div><button class="btn light small" onclick="closeModal('subtaskModal')">✕</button></div><form id="subtaskForm"><div class="formgrid"><div class="formgroup wide"><label>Responsibility *</label><input name="title" required maxlength="240" placeholder="e.g. Prepare market analysis"></div><div class="formgroup wide"><label>Instructions</label><textarea name="description" placeholder="Describe the expected output"></textarea></div><div class="formgroup"><label>Assign to *</label><select name="assigned_to" id="subtaskAssignee" required></select></div><div class="formgroup"><label>Internal deadline</label><input name="due_at" type="datetime-local"></div></div><div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn gold" id="saveSubtaskBtn">Add responsibility</button></div></form><div id="subtaskList" style="margin-top:14px"></div></div></div>
+<div class="modalback" id="subtaskModal"><div class="modal"><div class="panelhead"><div><h3>🧩 Member responsibilities</h3><div class="sub" id="subtaskTaskLabel"></div></div><button class="btn light small" onclick="closeModal('subtaskModal')">✕</button></div><form id="subtaskForm"><div class="formgrid"><div class="formgroup wide"><label>Responsibility *</label><input name="title" required maxlength="240" placeholder="e.g. Prepare market analysis"></div><div class="formgroup wide"><label>Instructions</label><textarea name="description" placeholder="Describe the expected output"></textarea></div><div class="formgroup"><label>Assign to *</label><select name="assigned_to" id="subtaskAssignee" required></select></div><div class="formgroup"><label>Internal deadline</label><input name="due_at" type="datetime-local"></div><div class="formgroup wide"><label>Attach file (optional)</label><input name="initial_file" id="initialSubtaskFile" type="file" accept=".pdf,.png,.jpg,.jpeg,.webp,.doc,.docx,.ppt,.pptx,.xls,.xlsx"><small class="sub">PDF, Office documents or images · Maximum 20 MB</small></div></div><div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn gold" id="saveSubtaskBtn">Add responsibility</button></div></form><div id="subtaskList" style="margin-top:14px"></div></div></div>
 <div class="toast" id="toast"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script>
 <script>
@@ -1245,11 +1245,14 @@ async function renderSubtaskList(){
  })).join('');
 }
 $('subtaskForm').addEventListener('submit',async e=>{
- e.preventDefault();if(!activeSubtaskTaskId)return;const f=Object.fromEntries(new FormData(e.target));
- const btn=$('saveSubtaskBtn');btn.disabled=true;btn.textContent='Adding…';
- try{const {data,error}=await cloud.from('task_subtasks').insert({task_id:activeSubtaskTaskId,title:f.title.trim(),description:f.description||null,assigned_to:f.assigned_to,created_by:cloudUser.id,due_at:f.due_at?new Date(f.due_at).toISOString():null}).select().single();if(error)throw error;
- taskSubtasksCache.push(data);e.target.reset();taskToast('Responsibility added');renderSubtaskList();await loadAcademicTasks();}
- catch(err){taskToast('Could not add responsibility: '+err.message);}
+ e.preventDefault();if(!activeSubtaskTaskId)return;const form=e.target;const f=Object.fromEntries(new FormData(form));const initialFile=$('initialSubtaskFile')?.files?.[0]||null;
+ const btn=$('saveSubtaskBtn');btn.disabled=true;btn.textContent='Saving…';
+ try{if(initialFile&&initialFile.size>20*1024*1024)throw new Error('File exceeds the 20 MB limit.');
+ const {data,error}=await cloud.from('task_subtasks').insert({task_id:activeSubtaskTaskId,title:f.title.trim(),description:f.description||null,assigned_to:f.assigned_to,created_by:cloudUser.id,due_at:f.due_at?new Date(f.due_at).toISOString():null}).select().single();if(error)throw error;
+ taskSubtasksCache.push(data);form.reset();taskToast('Responsibility created');renderSubtaskList();
+ if(initialFile){btn.textContent='Uploading…';await uploadSubtaskFile(data.id,initialFile);}
+ await loadAcademicTasks();}
+ catch(err){taskToast('Could not save responsibility: '+err.message);}
  finally{btn.disabled=false;btn.textContent='Add responsibility';}
 });
 async function updateSubtaskStatus(id,status){
