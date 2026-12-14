@@ -382,7 +382,83 @@ document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>showView(b.dat
   document.querySelectorAll('[data-view="personalDashboard"]').forEach(b=>b.addEventListener('click',renderPersonalDashboard));
 function courseColor(id){let t=Number(id.split('|')[0]);return TRACKS[t]||TRACKS[1]}
 function renderLegend(el){$(el).innerHTML=Object.entries(TRACKS).map(([n,t])=>`<span><i style="background:${t.c}"></i>${t.emoji} ${t.name}</span>`).join('')}
-function renderCourses(){let track=$('trackFilter').value,query=$('courseSearch').value.toLowerCase(),sf=$('selectionFilter').value;let arr=courseMeta.filter(c=>(track==='all'||String(c.track)===track)&&(`${c.course} ${c.code} ${c.faculty}`.toLowerCase().includes(query))&&(sf==='all'||(sf==='selected'?selected.includes(courseId(c)):!selected.includes(courseId(c)))));$('courseGrid').innerHTML=arr.map(c=>{let id=courseId(c),t=TRACKS[c.track],on=selected.includes(id);return `<article class="coursecard ${on?'selected':''}" style="--track:${t.c}"><button class="selectbtn" onclick="toggleCourse('${encodeURIComponent(id).replace(/'/g,'%27')}')">${on?'✓ Selected':'＋ Select'}</button><div class="code">${c.code} · ${t.emoji} ${t.name}</div><h4>${c.course}</h4><p>👨‍🏫 ${c.faculties.join(' · ')}</p><p>🗓️ ${c.sessions} scheduled sessions · Quarter V</p><p>📍 EPGP-18 · ${c.batch||'IIMK'}</p><button class="btn light small" style="margin-top:10px" onclick="openCourseRoster('${encodeURIComponent(id).replace(/'/g,'%27')}')">👥 View classmates</button></article>`}).join('')||'<div class="empty">No courses match your filters.</div>';renderLegend('legend')}
+
+function renderCourses(){
+  try {
+    const track = $('trackFilter').value;
+    const query = $('courseSearch').value.toLowerCase().trim();
+    const filter = $('selectionFilter').value;
+
+    const arr = courseMeta.filter(c => {
+      const faculty = Array.isArray(c.faculties)
+        ? c.faculties.join(' ')
+        : (c.faculty || '');
+
+      const searchText =
+        `${c.course} ${c.code} ${faculty}`.toLowerCase();
+
+      return (
+        (track === 'all' || String(c.track) === track) &&
+        searchText.includes(query) &&
+        (
+          filter === 'all' ||
+          (filter === 'selected'
+            ? selected.includes(courseId(c))
+            : !selected.includes(courseId(c)))
+        )
+      );
+    });
+
+    $('courseGrid').innerHTML = arr.map(c => {
+      const id = courseId(c);
+      const t = TRACKS[c.track];
+      const on = selected.includes(id);
+
+      if (!t) {
+        throw new Error('Track missing for ' + c.code);
+      }
+
+      const faculty = Array.isArray(c.faculties)
+        ? c.faculties.join(' · ')
+        : (c.faculty || 'Faculty details unavailable');
+
+      const encoded = encodeURIComponent(id).replace(/'/g, '%27');
+
+      return `
+        <article class="coursecard ${on ? 'selected' : ''}"
+          style="--track:${t.c}">
+          <button class="selectbtn"
+            onclick="toggleCourse('${encoded}')">
+            ${on ? '✓ Selected' : '＋ Select'}
+          </button>
+          <div class="code">
+            ${c.code} · ${t.emoji} ${t.name}
+          </div>
+          <h4>${c.course}</h4>
+          <p>👨‍🏫 ${faculty}</p>
+          <p>🗓️ ${c.sessions} scheduled sessions · Quarter V</p>
+          <p>📍 EPGP-18 · ${c.batch || 'IIMK'}</p>
+          <button class="btn light small"
+            style="margin-top:10px"
+            onclick="openCourseRoster('${encoded}')">
+            👥 View classmates
+          </button>
+        </article>
+      `;
+    }).join('') ||
+      '<div class="empty">No courses match your filters.</div>';
+
+    renderLegend('legend');
+
+  } catch (err) {
+    $('courseGrid').innerHTML =
+      '<div class="empty" style="color:#b42318">' +
+      'Course Explorer error: ' + err.message +
+      '</div>';
+    console.error('Course Explorer:', err);
+  }
+}
+
 function chooseTrack(n){$('trackFilter').value=n===0?'all':String(n);$('selectionFilter').value='all';renderCourses();document.querySelectorAll('.track-picks .btn').forEach(b=>b.style.opacity='1');}
 function toggleCourse(enc){let id=decodeURIComponent(enc);selected=selected.includes(id)?selected.filter(x=>x!==id):[...selected,id];save();renderCourses();renderDashboard();populateCourseSelects();toast(selected.includes(id)?'Course added to your calendar':'Course removed from your calendar')}
 function selectTrack(){document.querySelectorAll('.coursecard').forEach(card=>{let title=card.querySelector('.code').textContent;let c=courseMeta.find(x=>`${x.code} · ${TRACKS[x.track].emoji} ${TRACKS[x.track].name}`===title);if(c&&!selected.includes(courseId(c)))selected.push(courseId(c))});save();renderCourses();renderDashboard();populateCourseSelects();toast('Visible courses selected')}
