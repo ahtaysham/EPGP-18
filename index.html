@@ -1232,17 +1232,21 @@ async function openSubtaskManager(taskId){
  const members=assigned.length?assigned.map(a=>({id:a.user_id})):((taskGroupMembersCache[t.group_id]||[]).map(id=>({id})));
  const options=members.map(m=>{const p=cloudProfiles.find(x=>x.id===m.id);return `<option value="${taskEsc(m.id)}">${taskEsc(p?profileLabel(p):(m.id===cloudUser?.id?'You':'Group member'))}</option>`}).join('');
  $('subtaskAssignee').innerHTML=options||`<option value="${taskEsc(cloudUser.id)}">You</option>`;
- $('subtaskModal').classList.add('show');renderSubtaskList();
+ $('subtaskModal').classList.add('show');
+ const list=$('subtaskList');if(list)list.innerHTML='<div class="task-empty">Loading saved responsibilities…</div>';
+ try{const {data,error}=await cloud.from('task_subtasks').select('*').eq('task_id',taskId).order('created_at');if(error)throw error;taskSubtasksCache=taskSubtasksCache.filter(x=>x.task_id!==taskId).concat(data||[]);await renderSubtaskList();}
+ catch(err){if(list)list.innerHTML=`<div class="task-notice warn">Could not load saved responsibilities: ${taskEsc(err.message||err)}. The form is still available, but saved items could not be retrieved.</div>`;}
 }
 async function renderSubtaskList(){
  const host=$('subtaskList');if(!host||!activeSubtaskTaskId)return;
  const items=taskSubtasksCache.filter(s=>s.task_id===activeSubtaskTaskId);
- if(!items.length){host.innerHTML='<div class="task-empty">No responsibilities added yet.</div>';return;}
- host.innerHTML=await Promise.all(items.map(async s=>{
+ if(!items.length){host.innerHTML='<div class="task-empty">No saved responsibilities for this assignment yet.</div>';return;}
+ const rendered=await Promise.all(items.map(async s=>{
   const p=cloudProfiles.find(x=>x.id===s.assigned_to),files=Array.isArray(s.attachment_urls)?s.attachment_urls:[];
-  const links=await Promise.all(files.map(async f=>{const {data}=await cloud.storage.from('group-task-files').createSignedUrl(f.path,3600);return data?.signedUrl?`<a href="${taskEsc(data.signedUrl)}" target="_blank" rel="noopener">${taskEsc(f.name||'Open attachment')} ↗</a>`:''}));
-  return `<div class="task-item"><div class="task-main"><strong>${taskEsc(s.title)}</strong><div class="task-meta">${taskEsc(p?profileLabel(p):(s.assigned_to===cloudUser?.id?'You':'Group member'))}${s.due_at?' · Due '+taskEsc(taskDateLabel(s.due_at)):''}</div>${s.description?`<div class="task-meta">${taskEsc(s.description)}</div>`:''}<div class="task-actions"><select class="field" style="max-width:150px" onchange="updateSubtaskStatus('${s.id}',this.value)"><option value="pending" ${s.status==='pending'?'selected':''}>Pending</option><option value="in_progress" ${s.status==='in_progress'?'selected':''}>In progress</option><option value="completed" ${s.status==='completed'?'selected':''}>Completed</option></select><label class="btn light small" style="cursor:pointer">Upload file<input type="file" hidden onchange="uploadSubtaskFile('${s.id}',this.files[0])" accept=".pdf,.png,.jpg,.jpeg,.webp,.doc,.docx,.ppt,.pptx,.xls,.xlsx"></label></div><div class="task-meta">${links.filter(Boolean).join(' · ')||'No files submitted yet'}</div></div></div>`;
+  const links=await Promise.all(files.map(async f=>{try{const {data,error}=await cloud.storage.from('group-task-files').createSignedUrl(f.path,3600);if(error)throw error;return data?.signedUrl?`<a href="${taskEsc(data.signedUrl)}" target="_blank" rel="noopener">${taskEsc(f.name||'Open attachment')} ↗</a>`:'';}catch(e){return `<span class="task-meta">${taskEsc(f.name||'Attachment')} (link unavailable)</span>`;}}));
+  return `<div class="task-item"><div class="task-main"><strong>${taskEsc(s.title)}</strong><div class="task-meta">Assigned to: ${taskEsc(p?profileLabel(p):(s.assigned_to===cloudUser?.id?'You':'Group member'))}${s.due_at?' · Due '+taskEsc(taskDateLabel(s.due_at)):''}</div>${s.description?`<div class="task-meta">${taskEsc(s.description)}</div>`:''}<div class="task-actions"><select class="field" style="max-width:150px" onchange="updateSubtaskStatus('${s.id}',this.value)"><option value="pending" ${s.status==='pending'?'selected':''}>Pending</option><option value="in_progress" ${s.status==='in_progress'?'selected':''}>In progress</option><option value="completed" ${s.status==='completed'?'selected':''}>Completed</option></select><label class="btn light small" style="cursor:pointer">Upload file<input type="file" hidden onchange="uploadSubtaskFile('${s.id}',this.files[0])" accept=".pdf,.png,.jpg,.jpeg,.webp,.doc,.docx,.ppt,.pptx,.xls,.xlsx"></label></div><div class="task-notice"><b>Attachments (${files.length})</b><br>${links.filter(Boolean).join('<br>')||'No files submitted yet'}</div></div></div>`;
  })).join('');
+ host.innerHTML='<div style="border-top:1px solid var(--line);margin-top:16px;padding-top:12px"><h4 style="font-size:12px;margin:0 0 8px">Saved responsibilities & submitted files</h4>'+rendered+'</div>';
 }
 $('subtaskForm').addEventListener('submit',async e=>{
  e.preventDefault();if(!activeSubtaskTaskId)return;const form=e.target;const f=Object.fromEntries(new FormData(form));const initialFile=$('initialSubtaskFile')?.files?.[0]||null;
