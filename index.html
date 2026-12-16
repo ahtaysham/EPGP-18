@@ -1242,7 +1242,7 @@ let taskIsAdmin = false;
 async function refreshAdminAccess() {
   taskIsAdmin = false;
 
-    const nav = $('adminNav');
+    const nav = $('adminNavButton');
       if (nav) nav.style.display = 'none';
 
         if (!cloud || !cloudUser) return false;
