@@ -48,6 +48,8 @@
 <button data-view="events"><span class="ico">✨</span><span class="navtxt">Events & Tasks</span></button>
 <button data-view="tasksView"><span class="ico">✅</span><span class="navtxt">Academic Task Manager</span></button>
 <button id="analyticsNavButton" data-view="analyticsView" style="display:none"><span class="ico">📈</span><span class="navtxt">Analytics Dashboard</span></button>
+<button data-view="notificationsView"><span class="ico">🔔</span><span class="navtxt">Notifications</span></button>
+<button id="adminPlannerNavButton" data-view="adminPlannerView" style="display:none"><span class="ico">🛠️</span><span class="navtxt">Admin Calendar Manager</span></button>
 <button data-view="students"><span class="ico">👥</span><span class="navtxt">My Local Student Notes</span></button>
 <button data-view="community"><span class="ico">🌐</span><span class="navtxt">Cohort Directory & Login</span></button>
 
@@ -93,6 +95,7 @@
     <span id="scheduleNotificationStatus" class="sub" aria-live="polite">Schedule update is available in this planner.</span>
   </div>
 </div>
+<div class="panel" id="dashboardPlannerNotifications" style="margin:16px 0"><div class="panelhead"><div><h3>🔔 Latest planner notifications</h3><div class="sub">Official updates from the administrator</div></div><button class="btn light small" onclick="showView('notificationsView')">View all</button></div><div id="dashboardPlannerNotificationList"><div class="empty">Sign in to load updates.</div></div></div>
 
  <div class="stats"><div class="stat"><div class="symbol">📚</div><strong id="statCourses">0</strong><span>Courses in platform schedule</span></div><div class="stat"><div class="symbol">🗓️</div><strong id="statSessions">335</strong><span>Active scheduled class sessions</span></div><div class="stat"><div class="symbol">⭐</div><strong id="statSelected">0</strong><span>My selected courses</span></div><div class="stat"><div class="symbol">🎯</div><strong id="statUpcoming">0</strong><span>Upcoming classes in selection</span></div></div>
 <div class="grid2"><div class="panel"><div class="panelhead"><div><h3>⏰ Next on your timetable</h3><div class="sub">Upcoming sessions from your selected courses</div></div><button class="btn light small" onclick="showView('calendarView')">View calendar</button></div><div id="upcomingList"></div></div><div class="panel"><div class="panelhead"><div><h3>🎨 Track overview</h3><div class="sub">Courses available by track</div></div></div><div id="trackOverview"></div></div></div>
@@ -303,6 +306,18 @@
  </div>
 </section>
 
+
+<section class="view" id="notificationsView">
+ <div class="hero"><span class="tag">🔔 COHORT UPDATES</span><h2>Planner Notifications</h2><p>Official class rescheduling notices, calendar updates and academic announcements published by the administrator.</p></div>
+ <div class="panel"><div class="panelhead"><div><h3>Published announcements</h3><div class="sub">Latest updates from EPGP-18 administration</div></div><button class="btn light small" onclick="loadPlannerNotifications()">↻ Refresh</button></div><div id="studentPlannerNotifications"><div class="empty">Sign in to view published announcements.</div></div></div>
+</section>
+<section class="view" id="adminPlannerView">
+ <div class="hero"><span class="tag">🔐 VERIFIED ADMINISTRATOR</span><h2>Calendar & Notification Manager</h2><p>Manage the shared EPGP-18 timetable and publish official updates. Changes are saved to Supabase and become visible to signed-in students across devices.</p><div class="row" style="margin-top:14px"><span class="pill" id="adminPlannerStatus">Checking administrator access…</span><button class="btn gold small" onclick="loadAdminPlanner()">↻ Refresh data</button></div></div>
+ <div class="panel"><div class="panelhead"><div><h3>🗓️ Class schedule management</h3><div class="sub">Add a class, edit its date/time, reschedule or remove an entry.</div></div><button class="btn gold" onclick="openScheduleEditor()">＋ Add class</button></div><div class="filters"><input class="field" id="adminScheduleSearch" placeholder="Search course, code or faculty…" oninput="renderAdminSchedule()"><select class="field" id="adminScheduleTrack" onchange="renderAdminSchedule()"><option value="all">All tracks</option><option value="0">Common</option><option value="1">Track 1</option><option value="2">Track 2</option><option value="3">Track 3</option><option value="4">Track 4</option><option value="5">Track 5</option></select><select class="field" id="adminScheduleStatus" onchange="renderAdminSchedule()"><option value="active">Active classes</option><option value="cancelled">Cancelled classes</option><option value="all">All classes</option></select></div><div class="tablewrap"><table><thead><tr><th>Track</th><th>Course</th><th>Date</th><th>Time</th><th>Status</th><th>Actions</th></tr></thead><tbody id="adminScheduleRows"><tr><td colspan="6">Loading schedule…</td></tr></tbody></table></div></div>
+ <div class="panel"><div class="panelhead"><div><h3>🔔 Notification management</h3><div class="sub">Create, edit, publish or delete announcements for students.</div></div><button class="btn gold" onclick="openNotificationEditor()">＋ New notification</button></div><div id="adminNotificationRows"></div></div>
+ <div class="panel"><div class="panelhead"><div><h3>🕘 Schedule change history</h3><div class="sub">Audit trail of administrator additions, edits, rescheduling and deletions.</div></div></div><div id="adminScheduleHistory"></div></div>
+ <div class="sub" style="margin:0 4px 20px">Security: administrator actions are enforced by Supabase Row Level Security. Hiding this page in the browser is not the security boundary.</div>
+</section>
 <section class="view" id="analyticsView">
  <div class="hero"><span class="tag">📈 ADMINISTRATOR INSIGHTS</span><h2>EPGP-18 Analytics Dashboard</h2><p>Monitor cohort participation, course enrolments and academic task progress using data available in the Planner.</p><div class="row" style="margin-top:15px"><button class="btn gold" onclick="loadAnalyticsDashboard()">↻ Refresh analytics</button><span class="pill" id="analyticsUpdated">Awaiting data</span></div></div>
  <div class="task-notice">Analytics are based on shared cohort profiles, course enrolments and academic tasks. Attendance is currently stored locally on each participant’s device, so cohort-wide attendance statistics are not included.</div>
@@ -350,6 +365,9 @@
  <div class="formgroup wide"><label><input type="checkbox" id="taskOfficialDeadline" style="width:auto"> This is an official deadline (administrator only)</label></div>
  </div><div class="task-notice">Default reminder schedule: 7 days, 3 days, 1 day and at the deadline. Official deadlines are locked to administrator publishing.</div><div class="row" style="justify-content:flex-end;margin-top:16px"><button type="button" class="btn light" onclick="closeModal('taskModal')">Cancel</button><button class="btn gold" id="saveTaskBtn">Save task</button></div></form></div></div>
 <div class="modalback" id="subtaskModal"><div class="modal"><div class="panelhead"><div><h3>🧩 Member responsibilities</h3><div class="sub" id="subtaskTaskLabel"></div></div><button class="btn light small" onclick="closeModal('subtaskModal')">✕</button></div><form id="subtaskForm"><div class="formgrid"><div class="formgroup wide"><label>Responsibility *</label><input name="title" required maxlength="240" placeholder="e.g. Prepare market analysis"></div><div class="formgroup wide"><label>Instructions</label><textarea name="description" placeholder="Describe the expected output"></textarea></div><div class="formgroup"><label>Assign to *</label><select name="assigned_to" id="subtaskAssignee" required></select></div><div class="formgroup"><label>Internal deadline</label><input name="due_at" type="datetime-local"></div><div class="formgroup wide"><label>Attach file (optional)</label><input name="initial_file" id="initialSubtaskFile" type="file" accept=".pdf,.png,.jpg,.jpeg,.webp,.doc,.docx,.ppt,.pptx,.xls,.xlsx"><small class="sub">PDF, Office documents or images · Maximum 20 MB</small></div></div><div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn gold" id="saveSubtaskBtn">Add responsibility</button></div></form><div id="subtaskList" style="margin-top:14px"></div></div></div>
+
+<div class="modalback" id="scheduleEditorModal"><div class="modal"><div class="panelhead"><div><h3 id="scheduleEditorTitle">＋ Add class</h3><div class="sub">Changes update the shared class calendar.</div></div><button class="btn light small" onclick="closeModal('scheduleEditorModal')">✕</button></div><form id="adminScheduleForm"><input type="hidden" name="entry_key"><div class="formgrid"><div class="formgroup"><label>Track *</label><select name="track" required><option value="0">Common</option><option value="1">Track 1</option><option value="2">Track 2</option><option value="3">Track 3</option><option value="4">Track 4</option><option value="5">Track 5</option></select></div><div class="formgroup"><label>Course code *</label><input name="code" required maxlength="40"></div><div class="formgroup wide"><label>Course / subject *</label><input name="course" required maxlength="220"></div><div class="formgroup wide"><label>Faculty</label><input name="faculty" maxlength="180"></div><div class="formgroup"><label>Class date *</label><input name="date" type="date" required></div><div class="formgroup"><label>Class time *</label><input name="time" required placeholder="7:00 PM - 9:45 PM"></div><div class="formgroup wide"><label>Remarks</label><textarea name="remarks" placeholder="Optional schedule note"></textarea></div><div class="formgroup wide"><label><input type="checkbox" name="cancelled" style="width:auto"> Mark this class as cancelled</label></div></div><div class="row" style="justify-content:flex-end;margin-top:16px"><button type="button" class="btn light" onclick="closeModal('scheduleEditorModal')">Cancel</button><button class="btn gold">Save class</button></div></form></div></div>
+<div class="modalback" id="notificationEditorModal"><div class="modal"><div class="panelhead"><div><h3 id="notificationEditorTitle">🔔 New notification</h3><div class="sub">Publish a notice to signed-in students.</div></div><button class="btn light small" onclick="closeModal('notificationEditorModal')">✕</button></div><form id="adminNotificationForm"><input type="hidden" name="id"><div class="formgrid"><div class="formgroup wide"><label>Title *</label><input name="title" required maxlength="180" placeholder="e.g. Q5 class rescheduled"></div><div class="formgroup"><label>Category</label><select name="category"><option value="schedule">Schedule change</option><option value="announcement">Announcement</option><option value="deadline">Academic deadline</option><option value="important">Important notice</option></select></div><div class="formgroup"><label>Publication status</label><select name="published"><option value="true">Publish now</option><option value="false">Save as draft</option></select></div><div class="formgroup wide"><label>Message *</label><textarea name="message" required maxlength="4000" placeholder="Provide the details students need to know."></textarea></div></div><div class="row" style="justify-content:flex-end;margin-top:16px"><button type="button" class="btn light" onclick="closeModal('notificationEditorModal')">Cancel</button><button class="btn gold">Save notification</button></div></form></div></div>
 <div class="toast" id="toast"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script>
 <script>
@@ -484,7 +502,7 @@ function enableScheduleNotifications(){
     else if(status)status.textContent='Permission was not granted. The in-planner alert remains active.';
   }).catch(()=>{if(status)status.textContent='Notification permission could not be requested. The in-planner alert remains active.';});
 }
-function showView(id){document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id===id));document.querySelectorAll('.nav button[data-view]').forEach(x=>x.classList.toggle('active',x.dataset.view===id));const titles={dashboard:'Your Quarter V at a glance',courses:'Explore your Quarter V subjects',calendarView:'My personalised calendar',attendanceView:'My class attendance',events:'Events & academic reminders',tasksView:'Academic Task Manager',analyticsView:'Analytics Dashboard',students:'Student directory'};$('pageTitle').textContent=titles[id];if(id==='calendarView')renderCalendar();if(id==='attendanceView')renderAttendance();if(id==='events')renderEvents();if(id==='tasksView'){loadAcademicTasks();}if(id==='analyticsView'){loadAnalyticsDashboard();}if(id==='students')renderStudents();if(id==='courses')renderCourses();if(id==='community')initCommunity();window.scrollTo(0,0)}
+function showView(id){document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id===id));document.querySelectorAll('.nav button[data-view]').forEach(x=>x.classList.toggle('active',x.dataset.view===id));const titles={dashboard:'Your Quarter V at a glance',courses:'Explore your Quarter V subjects',calendarView:'My personalised calendar',attendanceView:'My class attendance',events:'Events & academic reminders',tasksView:'Academic Task Manager',analyticsView:'Analytics Dashboard',notificationsView:'Planner Notifications',adminPlannerView:'Admin Calendar Manager',students:'Student directory'};$('pageTitle').textContent=titles[id];if(id==='calendarView')renderCalendar();if(id==='attendanceView')renderAttendance();if(id==='events')renderEvents();if(id==='tasksView'){loadAcademicTasks();}if(id==='analyticsView'){loadAnalyticsDashboard();}if(id==='notificationsView'){loadPlannerNotifications();}if(id==='adminPlannerView'){loadAdminPlanner();}if(id==='students')renderStudents();if(id==='courses')renderCourses();if(id==='community')initCommunity();window.scrollTo(0,0)}
 
 // Attendance register: intentionally local-first; does not assume an unverified Supabase table/schema.
 const ATT_KEY='iimk_q5_attendance_v1';
@@ -591,6 +609,10 @@ function chooseTrack(n){$('trackFilter').value=n===0?'all':String(n);$('selectio
 function toggleCourse(enc){let id=decodeURIComponent(enc);selected=selected.includes(id)?selected.filter(x=>x!==id):[...selected,id];save();renderCourses();renderDashboard();populateCourseSelects();toast(selected.includes(id)?'Course added to your calendar':'Course removed from your calendar')}
 function selectTrack(){document.querySelectorAll('.coursecard').forEach(card=>{let title=card.querySelector('.code').textContent;let c=courseMeta.find(x=>`${x.code} · ${TRACKS[x.track].emoji} ${TRACKS[x.track].name}`===title);if(c&&!selected.includes(courseId(c)))selected.push(courseId(c))});save();renderCourses();renderDashboard();populateCourseSelects();toast('Visible courses selected')}
 function clearSelection(){selected=[];save();renderCourses();renderDashboard();renderCalendar();toast('Course selection cleared')}
+let plannerScheduleOverrides=[];
+let plannerNotifications=[];
+let plannerScheduleHistory=[];
+const plannerEntryKey=r=>r._adminKey||[r.batch||'EPGP-18',r.track,r.code,r.course,r.date,r.time].join('|');
 function selectedSessions(){return SCHEDULE.filter(r=>!r.cancelled&&selected.includes(`${r.track}|${r.code}|${r.course}`))}
 function exportClassCalendar(){
   const sessions = selectedSessions();
@@ -1102,6 +1124,8 @@ function subscribeCloud(){
  cloudChannel=cloud.channel('epgp18-cohort-live')
  .on('postgres_changes',{event:'*',schema:'public',table:'cohort_profiles'},()=>loadCohortDirectory())
  .on('postgres_changes',{event:'*',schema:'public',table:'course_enrollments'},()=>loadCohortDirectory())
+ .on('postgres_changes',{event:'*',schema:'public',table:'epgp_schedule_entries'},()=>loadSharedPlannerData())
+ .on('postgres_changes',{event:'*',schema:'public',table:'epgp_planner_notifications'},()=>loadSharedPlannerData())
  .subscribe();
 }
 if(window.supabase){/* SDK loaded */}
@@ -1129,9 +1153,11 @@ if(cloudConfigured()){
    // Refresh administrator privileges whenever an authenticated session is restored or changed.
    refreshAdminAccess().then(()=>{
     if($('tasksView')?.classList.contains('active'))loadAcademicTasks();
+    if($('adminPlannerView')?.classList.contains('active'))loadAdminPlanner();
    });
   }else{
    taskIsAdmin=false;
+   const adminNav=$('adminPlannerNavButton');if(adminNav)adminNav.style.display='none';
    const option=$('taskCohortOption');
    if(option)option.disabled=true;
    const analyticsNav=$('analyticsNavButton');if(analyticsNav)analyticsNav.style.display='none';
@@ -1152,6 +1178,8 @@ async function refreshAdminAccess(){
   taskIsAdmin=data?.role==='admin';
   if(cohortOption)cohortOption.disabled=!taskIsAdmin;
   const analyticsNav=$('analyticsNavButton');if(analyticsNav)analyticsNav.style.display=taskIsAdmin?'flex':'none';
+  const adminNav=$('adminPlannerNavButton');if(adminNav)adminNav.style.display=taskIsAdmin?'flex':'none';
+  await loadSharedPlannerData();
   if(!taskIsAdmin&&$('analyticsView')?.classList.contains('active'))showView('dashboard');
   return taskIsAdmin;
  }catch(error){
@@ -1159,9 +1187,74 @@ async function refreshAdminAccess(){
   taskIsAdmin=false;
   if(cohortOption)cohortOption.disabled=true;
   const analyticsNav=$('analyticsNavButton');if(analyticsNav)analyticsNav.style.display='none';
+  const adminNav=$('adminPlannerNavButton');if(adminNav)adminNav.style.display='none';
   return false;
  }
 }
+
+// Shared administrator calendar and notification manager.
+const plannerEsc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function plannerDateParts(date){const d=new Date(date+'T12:00:00');return {weekday:d.toLocaleDateString('en-IN',{weekday:'long'}),month:d.toLocaleDateString('en-IN',{month:'long'})};}
+async function loadSharedPlannerData(){
+ if(!cloud||!cloudUser)return;
+ try{
+  const {data:rows,error}=await cloud.from('epgp_schedule_entries').select('entry_key,entry_data,is_deleted');if(error)throw error;
+  plannerScheduleOverrides=rows||[];
+  const map=new Map(SCHEDULE.map(r=>[plannerEntryKey(r),{...r,_adminKey:plannerEntryKey(r)}]));
+  plannerScheduleOverrides.forEach(row=>{if(row.is_deleted){map.delete(row.entry_key);return;}map.set(row.entry_key,{...row.entry_data,_adminKey:row.entry_key});});
+  const merged=[...map.values()].sort((a,b)=>(a.date||'').localeCompare(b.date||'')||(a.time||'').localeCompare(b.time||''));
+  SCHEDULE.splice(0,SCHEDULE.length,...merged);
+  let noticeQuery=cloud.from('epgp_planner_notifications').select('*').is('deleted_at',null).order('created_at',{ascending:false}).limit(100);if(!taskIsAdmin)noticeQuery=noticeQuery.eq('published',true);const {data:notices,error:noticeError}=await noticeQuery;
+  if(noticeError)throw noticeError;plannerNotifications=notices||[];
+  if(taskIsAdmin){const {data:history,error:historyError}=await cloud.from('epgp_schedule_change_history').select('*').order('changed_at',{ascending:false}).limit(100);if(historyError)throw historyError;plannerScheduleHistory=history||[];}
+  renderCalendar();renderDashboard();renderCourses();renderPlannerNotifications();
+  if(taskIsAdmin&&$('adminPlannerView')?.classList.contains('active'))renderAdminPlanner();
+ }catch(e){console.warn('Shared planner data could not be loaded:',e.message);}
+}
+async function loadPlannerNotifications(){
+ const host=$('studentPlannerNotifications');if(!host)return;
+ if(!cloud||!cloudUser){host.innerHTML='<div class="empty">Please sign in to view official planner notifications.</div>';return;}
+ try{const {data,error}=await cloud.from('epgp_planner_notifications').select('*').is('deleted_at',null).eq('published',true).order('created_at',{ascending:false}).limit(100);if(error)throw error;plannerNotifications=data||[];renderPlannerNotifications();}
+ catch(e){host.innerHTML=`<div class="empty">Could not load notifications: ${plannerEsc(e.message)}</div>`;}
+}
+function renderPlannerNotifications(){
+ const host=$('studentPlannerNotifications');
+ const visible=plannerNotifications.filter(n=>n.published&&!n.deleted_at);
+ const cards=visible.map(n=>`<article class="panel" style="margin:0 0 12px;border-left:4px solid ${n.category==='schedule'?'#d5a84f':'#3977c9'}"><div class="row" style="justify-content:space-between"><strong>${plannerEsc(n.title)}</strong><span class="pill">${plannerEsc(n.category||'announcement')}</span></div><p style="font-size:12px;line-height:1.65;white-space:pre-wrap">${plannerEsc(n.message)}</p><div class="sub">${n.created_at?new Date(n.created_at).toLocaleString('en-IN'):''}</div></article>`).join('');
+ if(host)host.innerHTML=cards||'<div class="empty">No published notifications at the moment.</div>';
+ const dash=$('dashboardPlannerNotificationList');if(dash)dash.innerHTML=visible.slice(0,3).map(n=>`<div class="upcoming"><div class="datebox"><b>🔔</b><small>${plannerEsc(n.category||'Notice')}</small></div><div><strong>${plannerEsc(n.title)}</strong><p>${plannerEsc(n.message)}</p><span class="sub">${n.created_at?new Date(n.created_at).toLocaleString('en-IN'):''}</span></div></div>`).join('')||'<div class="empty">No new announcements.</div>';
+}
+async function loadAdminPlanner(){
+ const status=$('adminPlannerStatus');if(!taskIsAdmin||!cloud||!cloudUser){if(status)status.textContent='Administrator access required';return;}
+ if(status)status.textContent='Connected · administrator verified';
+ await loadSharedPlannerData();renderAdminPlanner();
+}
+function renderAdminPlanner(){renderAdminSchedule();renderAdminNotifications();renderAdminScheduleHistory();}
+function renderAdminSchedule(){
+ const host=$('adminScheduleRows');if(!host)return;
+ const q=($('adminScheduleSearch')?.value||'').toLowerCase(),track=$('adminScheduleTrack')?.value||'all',status=$('adminScheduleStatus')?.value||'active';
+ const rows=SCHEDULE.filter(r=>(track==='all'||String(r.track)===track)&&(status==='all'||(status==='cancelled'?!!r.cancelled:!r.cancelled))&&[r.course,r.code,r.faculty].join(' ').toLowerCase().includes(q));
+ host.innerHTML=rows.length?rows.map(r=>{const key=plannerEntryKey(r);return `<tr><td>${plannerEsc(r.track===0?'Common':'Track '+r.track)}</td><td><b>${plannerEsc(r.code)}</b><br>${plannerEsc(r.course)}<div class="sub">${plannerEsc(r.faculty||'')}</div></td><td>${plannerEsc(r.date)}</td><td>${plannerEsc(r.time)}</td><td><span class="pill">${r.cancelled?'Cancelled':'Active'}</span></td><td><div class="row"><button class="btn light small" onclick="editScheduleEntry('${encodeURIComponent(key)}')">Edit</button><button class="btn light small" onclick="rescheduleEntry('${encodeURIComponent(key)}')">Reschedule</button><button class="btn outline small" style="color:#a33" onclick="deleteScheduleEntry('${encodeURIComponent(key)}')">Delete</button></div></td></tr>`}).join(''):'<tr><td colspan="6"><div class="empty">No matching schedule entries.</div></td></tr>';
+}
+function renderAdminScheduleHistory(){const host=$('adminScheduleHistory');if(!host)return;host.innerHTML=plannerScheduleHistory.length?plannerScheduleHistory.map(h=>{const d=h.new_data||h.old_data||{};return `<div class="upcoming"><div class="datebox"><b>🕘</b><small>${plannerEsc(h.action)}</small></div><div><strong>${plannerEsc(d.course||d.code||h.entry_key)}</strong><p>${h.old_data?plannerEsc(h.old_data.date+' · '+h.old_data.time):'New entry'}${h.new_data?' → '+plannerEsc(h.new_data.date+' · '+h.new_data.time):' · Removed'}</p><span class="sub">${h.changed_at?new Date(h.changed_at).toLocaleString('en-IN'):''}</span></div></div>`}).join(''):'<div class="empty">No schedule changes recorded yet.</div>';}
+function openScheduleEditor(record){if(!taskIsAdmin)return toast('Administrator access required');const form=$('adminScheduleForm');form.reset();form.elements.entry_key.value=record?plannerEntryKey(record):'';form.elements.track.value=String(record?.track??1);form.elements.code.value=record?.code||'';form.elements.course.value=record?.course||'';form.elements.faculty.value=record?.faculty||'';form.elements.date.value=record?.date||'';form.elements.time.value=record?.time||'7:00 PM - 9:45 PM';form.elements.remarks.value=record?.remarks||'';form.elements.cancelled.checked=!!record?.cancelled;$('scheduleEditorTitle').textContent=record?'✎ Edit / reschedule class':'＋ Add class';$('scheduleEditorModal').classList.add('show');}
+function findScheduleEntry(encoded){const key=decodeURIComponent(encoded);return SCHEDULE.find(r=>plannerEntryKey(r)===key);}
+function editScheduleEntry(key){const r=findScheduleEntry(key);if(r)openScheduleEditor(r);}
+function rescheduleEntry(key){const r=findScheduleEntry(key);if(!r)return;const copy={...r};openScheduleEditor(copy);$('scheduleEditorTitle').textContent='🗓️ Reschedule class';}
+async function saveScheduleEntry(e){e.preventDefault();if(!taskIsAdmin)return toast('Administrator access required');const f=e.currentTarget.elements;const key=f.entry_key.value||('new-'+crypto.randomUUID());const prior=SCHEDULE.find(r=>plannerEntryKey(r)===key);const parts=plannerDateParts(f.date.value);const entry={batch:'EPGP-18',quarter:5,track:Number(f.track.value),code:f.code.value.trim(),course:f.course.value.trim(),faculty:f.faculty.value.trim(),date:f.date.value,weekday:parts.weekday,month:parts.month,time:f.time.value.trim(),remarks:f.remarks.value.trim(),cancelled:f.cancelled.checked};if(!entry.course||!entry.code||!entry.date||!entry.time)return toast('Complete all required class details.');
+ try{const {error}=await cloud.from('epgp_schedule_entries').upsert({entry_key:key,entry_data:entry,is_deleted:false,updated_by:cloudUser.id,updated_at:new Date().toISOString()},{onConflict:'entry_key'});if(error)throw error;
+  try{const {error:he}=await cloud.from('epgp_schedule_change_history').insert({entry_key:key,action:prior?'updated':'added',old_data:prior||null,new_data:entry,changed_by:cloudUser.id});if(he)console.warn('Schedule saved but audit history could not be written:',he.message);}catch(historyErr){console.warn('Schedule history unavailable:',historyErr.message);}
+  if(prior&&(prior.date!==entry.date||prior.time!==entry.time||prior.cancelled!==entry.cancelled)){const msg=`${entry.course} (${entry.code}) has been ${entry.cancelled?'cancelled':'rescheduled/updated'}. Previous schedule: ${prior.date}, ${prior.time}. New schedule: ${entry.date}, ${entry.time}.`;const {error:ne}=await cloud.from('epgp_planner_notifications').insert({title:entry.cancelled?'Class cancellation: '+entry.course:'Class schedule updated: '+entry.course,message:msg,category:'schedule',published:true,created_by:cloudUser.id});if(ne)console.warn('Schedule saved but notice creation failed:',ne.message);}
+  $('scheduleEditorModal').classList.remove('show');await loadSharedPlannerData();renderAdminPlanner();toast('Shared class schedule saved.');
+ }catch(err){toast('Could not save schedule: '+err.message);}}
+async function deleteScheduleEntry(encoded){if(!taskIsAdmin)return toast('Administrator access required');const r=findScheduleEntry(encoded);if(!r||!confirm(`Delete ${r.course} on ${r.date}? Students will no longer see this class.`))return;const key=plannerEntryKey(r);try{const {error}=await cloud.from('epgp_schedule_entries').upsert({entry_key:key,entry_data:r,is_deleted:true,updated_by:cloudUser.id,updated_at:new Date().toISOString()},{onConflict:'entry_key'});if(error)throw error;try{const {error:he}=await cloud.from('epgp_schedule_change_history').insert({entry_key:key,action:'deleted',old_data:r,new_data:null,changed_by:cloudUser.id});if(he)console.warn('Delete saved but history write failed:',he.message);}catch(historyErr){console.warn(historyErr.message);}await loadSharedPlannerData();renderAdminPlanner();toast('Class removed from the shared calendar.');}catch(e){toast('Delete failed: '+e.message);}}
+function openNotificationEditor(n){if(!taskIsAdmin)return toast('Administrator access required');const f=$('adminNotificationForm');f.reset();f.elements.id.value=n?.id||'';f.elements.title.value=n?.title||'';f.elements.category.value=n?.category||'announcement';f.elements.published.value=String(n?.published??true);f.elements.message.value=n?.message||'';$('notificationEditorTitle').textContent=n?'✎ Edit notification':'🔔 New notification';$('notificationEditorModal').classList.add('show');}
+function renderAdminNotifications(){const host=$('adminNotificationRows');if(!host)return;const all=plannerNotifications;host.innerHTML=all.length?all.map(n=>`<div class="upcoming"><div class="datebox"><b>🔔</b><small>${n.published?'Live':'Draft'}</small></div><div style="flex:1"><strong>${plannerEsc(n.title)}</strong><p>${plannerEsc(n.message)}</p><div class="row"><button class="btn light small" onclick="editPlannerNotification('${n.id}')">Edit</button><button class="btn outline small" style="color:#a33" onclick="deletePlannerNotification('${n.id}')">Delete</button></div></div></div>`).join(''):'<div class="empty">No notifications yet.</div>';}
+function editPlannerNotification(id){const n=plannerNotifications.find(x=>x.id===id);if(n)openNotificationEditor(n);}
+async function savePlannerNotification(e){e.preventDefault();if(!taskIsAdmin)return toast('Administrator access required');const f=e.currentTarget.elements;const payload={title:f.title.value.trim(),message:f.message.value.trim(),category:f.category.value,published:f.published.value==='true',created_by:cloudUser.id};try{let q;if(f.id.value)q=await cloud.from('epgp_planner_notifications').update({...payload,updated_at:new Date().toISOString()}).eq('id',f.id.value);else q=await cloud.from('epgp_planner_notifications').insert(payload);if(q.error)throw q.error;$('notificationEditorModal').classList.remove('show');await loadPlannerNotifications();await loadAdminPlanner();toast('Notification saved.');}catch(err){toast('Could not save notification: '+err.message);}}
+async function deletePlannerNotification(id){if(!taskIsAdmin||!confirm('Delete this notification?'))return;try{const {error}=await cloud.from('epgp_planner_notifications').update({deleted_at:new Date().toISOString(),published:false}).eq('id',id);if(error)throw error;await loadPlannerNotifications();await loadAdminPlanner();toast('Notification deleted.');}catch(e){toast('Delete failed: '+e.message);}}
+$('adminScheduleForm')?.addEventListener('submit',saveScheduleEntry);
+$('adminNotificationForm')?.addEventListener('submit',savePlannerNotification);
 
 // Academic Task Manager — cloud-backed, RLS-protected.
 window.academicTasksCache = [];
