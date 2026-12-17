@@ -32,8 +32,9 @@ create policy "Admins insert planner notifications" on public.planner_notificati
 drop policy if exists "Admins read planner notification delivery stats" on public.planner_notifications;
 create policy "Admins read planner notification delivery stats" on public.planner_notifications for select to authenticated using (exists(select 1 from public.app_admins a where a.user_id=(select auth.uid()) and a.role='admin'));
 drop policy if exists "Users manage own push subscriptions" on public.planner_push_subscriptions;
-create policy "Users manage own push subscriptions" on public.planner_push_subscriptions for all to authenticated using (user_id=(select auth.uid())) with check (user_id=(select auth.uid()));
-grant select,insert,update on public.planner_notifications to authenticated;
+create policy "Users manage own push subscriptions" on public.planner_push_subscriptions for all to authenticated using (user_id=(select auth.uid())) with check (user_id=(select auth.uid()));grant select,insert on public.planner_notifications to authenticated;
+grant select,insert on public.planner_notifications to authenticated;
+grant update (read_at, archived_at) on public.planner_notifications to authenticated;
 grant select,insert,update,delete on public.planner_push_subscriptions to authenticated;
 do $$ begin
  alter publication supabase_realtime add table public.planner_notifications;
