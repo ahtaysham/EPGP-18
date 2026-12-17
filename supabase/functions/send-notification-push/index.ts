@@ -11,7 +11,7 @@ Deno.serve(async req=>{
   const {data:u,error:ue}=await caller.auth.getUser();if(ue||!u.user)return reply({error:"Unauthorized"},401);
   const db=createClient(url,service),{data:a}=await db.from("app_admins").select("role").eq("user_id",u.user.id).maybeSingle();
   if(a?.role!=="admin")return reply({error:"Administrator access required"},403);
-  const pub=Deno.env.get("VAPID_PUBLIC_KEY")!,priv=Deno.env.get("VAPID_PRIVATE_KEY")!,subject=Deno.env.get("VAPID_SUBJECT")||"mailto:admin@example.com";
+  const pub=Deno.env.get("VAPID_PUBLIC_KEY")!,priv=Deno.env.get("VAPID_PRIVATE_KEY")!,subject=Deno.env.get("VAPID_SUBJECT")||""mailto:Eil25ahtaysham@iimk.ac.in";
   webpush.setVapidDetails(subject,pub,priv);
   const body=await req.json(),ids=Array.isArray(body.notification_ids)?body.notification_ids.slice(0,500):[];
   if(!ids.length)return reply({error:"notification_ids required"},400);
