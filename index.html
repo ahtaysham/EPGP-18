@@ -52,6 +52,7 @@
 <button id="adminPlannerNavButton" data-view="adminPlannerView" style="display:none"><span class="ico">🛠️</span><span class="navtxt">Admin Calendar Manager</span></button>
 <button data-view="students"><span class="ico">👥</span><span class="navtxt">My Local Student Notes</span></button>
 <button data-view="community"><span class="ico">🌐</span><span class="navtxt">Cohort Directory & Login</span></button>
+<button data-view="gmailIntegrationView"><span class="ico">✉️</span><span class="navtxt">IIMK Gmail Integration</span></button>
 
 <button type="button" onclick="window.open('https://grade.iimk.ac.in','_blank')"><span class="ico">🎓</span><span class="navtxt">IIMK Grade Portal</span></button>
 <button type="button"
@@ -286,6 +287,21 @@
   <div id="cloudRoster"><div class="empty">Sign in and connect the shared database to view your cohort.</div></div>
  </div>
 </section>
+<section class="view" id="gmailIntegrationView">
+ <div class="hero" style="margin-bottom:18px"><span class="tag">✉️ ACADEMIC EMAIL WORKFLOW</span><h2>Connect your IIMK Gmail.</h2><p>Authorize the planner to securely access your official IIMK mailbox for the planned academic email-to-task workflow. Email access is read-only.</p></div>
+ <div class="panel">
+  <div class="panelhead"><div><h3>🔐 IIMK Gmail connection</h3><div class="sub">Use the same official account that you use for EPGP-18.</div></div><span class="pill" id="gmailConnectionBadge">Not checked</span></div>
+  <div class="task-notice" id="gmailConnectionMessage">Sign in to the planner with your IIMK account, then select Connect IIMK Gmail.</div>
+  <div class="row" style="margin-top:14px"><button class="btn gold" id="gmailConnectButton" type="button" onclick="connectIimkGmail()">Connect IIMK Gmail →</button><button class="btn light" type="button" onclick="checkIimkGmailSession()">Check sign-in</button></div>
+  <div class="sub" style="margin-top:14px;line-height:1.7">
+   <b>Account restriction:</b> eil25ahtaysham@iimk.ac.in<br>
+   <b>Requested permission:</b> Gmail read-only access. The planner will not send, delete or modify emails.<br>
+   <b>Privacy:</b> OAuth tokens are handled by the Supabase Edge Functions; never paste passwords, OTPs or API secrets into the planner.
+  </div>
+  <div class="task-notice warn" style="margin-top:14px">Google Workspace administrator approval or Google OAuth verification may be required for the Gmail read-only permission. If Google displays an access or verification warning, stop and share the warning screenshot rather than bypassing it.</div>
+ </div>
+</section>
+
 
 
 <section class="view" id="notificationsView">
@@ -535,7 +551,50 @@ async function loadWebsiteTraffic(){
  }catch(error){console.error('Website traffic analytics error:',error);put('trafficUpdated','Could not load traffic: '+(error.message||error));if(host)host.innerHTML='<div class="analytics-empty">Check the planner_analytics_events table and its administrator SELECT policy.</div>';}
 }
 
-function showView(id){document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id===id));document.querySelectorAll('.nav button[data-view]').forEach(x=>x.classList.toggle('active',x.dataset.view===id));const titles={dashboard:'Your Quarter V at a glance',courses:'Explore your Quarter V subjects',calendarView:'My personalised calendar',attendanceView:'My class attendance',events:'Events & academic reminders',tasksView:'Academic Task Manager',analyticsView:'Analytics Dashboard',notificationsView:'Planner Notifications',adminPlannerView:'Admin Calendar Manager',students:'Student directory'};$('pageTitle').textContent=titles[id];if(id==='calendarView')renderCalendar();if(id==='attendanceView')renderAttendance();if(id==='events')renderEvents();if(id==='tasksView'){loadAcademicTasks();}if(id==='analyticsView'){loadAnalyticsDashboard();loadWebsiteTraffic();}if(id==='notificationsView'){loadPlannerNotifications();}if(id==='adminPlannerView'){loadAdminPlanner();}if(id==='students')renderStudents();if(id==='courses')renderCourses();if(id==='community')initCommunity();if(id!==lastTrackedView){lastTrackedView=id;trackPlannerPageView(id);}window.scrollTo(0,0)}
+const IIMK_GMAIL_ALLOWED='eil25ahtaysham@iimk.ac.in';
+const IIMK_GMAIL_CONNECT_URL=SUPABASE_URL+'/functions/v1/dynamic-task';
+function gmailUi(message,badge='Not checked',tone=''){
+ const m=document.getElementById('gmailConnectionMessage'),b=document.getElementById('gmailConnectionBadge');
+ if(m)m.textContent=message;if(b){b.textContent=badge;b.style.background=tone==='ok'?'#e7f7f2':tone==='warn'?'#fff5df':'#f0f3f9';b.style.color=tone==='ok'?'#16745f':tone==='warn'?'#8a6417':'#52617a';}
+}
+async function checkIimkGmailSession(){
+ try{
+  if(!cloudConfigured()){gmailUi('Supabase sign-in is not configured in this browser.','Unavailable','warn');return;}
+  if(!cloud)cloud=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
+  const {data,error}=await cloud.auth.getSession();if(error)throw error;
+  const email=(data.session?.user?.email||'').toLowerCase();
+  if(!email){gmailUi('You are not signed in. Open Cohort Directory & Login and sign in with your IIMK email first.','Sign-in required','warn');return;}
+  if(email!==IIMK_GMAIL_ALLOWED){gmailUi('Signed in as '+email+'. This Gmail integration is currently restricted to '+IIMK_GMAIL_ALLOWED+'.','Wrong account','warn');return;}
+  gmailUi('Signed in as '+email+'. You can now start Google authorization.','Planner signed in','ok');
+ }catch(e){gmailUi('Could not check your planner session: '+(e.message||e),'Check failed','warn');}
+}
+async function connectIimkGmail(){
+ try{
+  if(!cloudConfigured())throw new Error('Planner authentication is not configured.');
+  if(!cloud)cloud=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
+  const {data,error}=await cloud.auth.getSession();if(error)throw error;
+  const email=(data.session?.user?.email||'').toLowerCase();
+  if(!email){gmailUi('Please sign in through Cohort Directory & Login first.','Sign-in required','warn');showView('community');return;}
+  if(email!==IIMK_GMAIL_ALLOWED)throw new Error('Please sign in with '+IIMK_GMAIL_ALLOWED+'. Current account: '+email);
+  gmailUi('Opening Google authorization. Review the requested read-only permission before approving.','Redirecting…','warn');
+  window.location.href=IIMK_GMAIL_CONNECT_URL;
+ }catch(e){gmailUi(e.message||'Could not start Gmail authorization.','Not connected','warn');}
+}
+(function handleGmailOAuthReturn(){
+ const params=new URLSearchParams(window.location.search);
+ const status=params.get('gmail');
+ if(status==='connected'){
+  window.addEventListener('DOMContentLoaded',()=>{
+   showView('gmailIntegrationView');
+   gmailUi('Google authorization returned to the planner. The callback is expected to have saved the encrypted refresh token; connection status still needs server-side verification before email sync is enabled.','Authorization returned','warn');
+  },{once:true});
+  params.delete('gmail');const query=params.toString();history.replaceState({},'',window.location.pathname+(query?'?'+query:'')+window.location.hash);
+ }else if(status==='error'){
+  window.addEventListener('DOMContentLoaded',()=>{showView('gmailIntegrationView');gmailUi('Google authorization did not complete. Review the callback error and Google Workspace permissions.','Authorization failed','warn');},{once:true});
+ }
+})();
+
+function showView(id){document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id===id));document.querySelectorAll('.nav button[data-view]').forEach(x=>x.classList.toggle('active',x.dataset.view===id));const titles={dashboard:'Your Quarter V at a glance',courses:'Explore your Quarter V subjects',calendarView:'My personalised calendar',attendanceView:'My class attendance',events:'Events & academic reminders',tasksView:'Academic Task Manager',analyticsView:'Analytics Dashboard',notificationsView:'Planner Notifications',adminPlannerView:'Admin Calendar Manager',students:'Student directory',gmailIntegrationView:'IIMK Gmail Integration'};$('pageTitle').textContent=titles[id];if(id==='gmailIntegrationView')checkIimkGmailSession();if(id==='calendarView')renderCalendar();if(id==='attendanceView')renderAttendance();if(id==='events')renderEvents();if(id==='tasksView'){loadAcademicTasks();}if(id==='analyticsView'){loadAnalyticsDashboard();loadWebsiteTraffic();}if(id==='notificationsView'){loadPlannerNotifications();}if(id==='adminPlannerView'){loadAdminPlanner();}if(id==='students')renderStudents();if(id==='courses')renderCourses();if(id==='community')initCommunity();if(id!==lastTrackedView){lastTrackedView=id;trackPlannerPageView(id);}window.scrollTo(0,0)}
 
 // Attendance register: intentionally local-first; does not assume an unverified Supabase table/schema.
 const ATT_KEY='iimk_q5_attendance_v1';
