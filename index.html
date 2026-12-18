@@ -235,8 +235,7 @@
    <div class="panelhead"><div><h3>🔐 Student account</h3><div class="sub" id="authStatus">Connect to the cohort directory</div></div><span class="pill" id="cloudStatus">Cloud not connected</span></div>
    <div id="authBox">
     <div class="formgroup"><label>IIMK student email</label><input class="field full" id="authEmail" type="email" placeholder="EIL25yourname@iimk.ac.in"></div>
-    <div class="row" style="margin-top:10px"><button class="btn gold" id="sendOtpBtn" onclick="sendEmailOtp()">Send login OTP</button></div>
-    <div class="sub" id="otpCooldownMessage" role="status" aria-live="polite" style="margin-top:8px;min-height:18px">Enter your IIMK email and request a login OTP.</div>
+    <div class="row" style="margin-top:10px"><button class="btn gold" onclick="sendEmailOtp()">Send login OTP</button></div>
     <div class="formgroup" style="margin-top:12px"><label>8-digit email OTP</label><input class="field full" id="authToken" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="Enter the 8-digit code from your email"></div>
     <div class="row" style="margin-top:8px"><button class="btn light" onclick="verifyEmailOtp()">Verify OTP & sign in</button></div>
     <div class="sub" style="margin-top:10px">Use your official @iimk.ac.in email. Your email OTP is used to authenticate your account.</div>
@@ -1002,58 +1001,16 @@ function renderAuthState(){
  const signed=!!cloudUser;$('authBox').style.display=signed?'none':'block';$('signedBox').style.display=signed?'block':'none';
  $('authStatus').textContent=signed?'Signed in · Cohort profile active':'Sign in to join the shared directory';$('cloudStatus').textContent=signed?'Connected':'Awaiting sign-in';if(signed)$('signedEmail').textContent=cloudUser.email||'Signed-in student';
 }
-const OTP_COOLDOWN_MS = 60 * 1000;
-const OTP_COOLDOWN_PREFIX = 'epgp_otp_cooldown_v1:';
-let otpRequestInFlight = false;
-let otpCooldownTimer = null;
-function getOtpCooldownKey(email){return OTP_COOLDOWN_PREFIX + email;}
-function getOtpCooldownUntil(email){
- try{return Number(localStorage.getItem(getOtpCooldownKey(email))||0)}catch(e){return 0}
-}
-function setOtpCooldown(email,until){
- try{localStorage.setItem(getOtpCooldownKey(email),String(until))}catch(e){}
-}
-function renderOtpCooldown(){
- const button=$('sendOtpBtn'),message=$('otpCooldownMessage'),email=$('authEmail')?.value.trim().toLowerCase()||'';
- if(!button||!message)return;
- const remaining=Math.max(0,getOtpCooldownUntil(email)-Date.now());
- button.disabled=otpRequestInFlight||remaining>0;
- if(otpRequestInFlight){button.textContent='Sending OTP…';message.textContent='Your OTP request is being processed. Please wait.';}
- else if(remaining>0){const seconds=Math.ceil(remaining/1000);button.textContent=`Resend OTP in ${seconds}s`;message.textContent=`Please wait ${seconds} seconds before requesting another OTP.`;}
- else{button.textContent='Send login OTP';message.textContent='You can request a login OTP.';}
- if(otpCooldownTimer){clearInterval(otpCooldownTimer);otpCooldownTimer=null;}
- if(remaining>0)otpCooldownTimer=setInterval(renderOtpCooldown,1000);
-}
 async function sendEmailOtp(){
- if(otpRequestInFlight)return;
+ if(!cloudConfigured()){toast('Cloud sign-in is not configured');return}
+ if(!cloud)cloud=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
  const email=$('authEmail').value.trim().toLowerCase();
  if(!email){toast('Enter your IIMK email address');return}
  if(!/^[^\s@]+@iimk\.ac\.in$/.test(email)){toast('Please use your official IIMK email ending in @iimk.ac.in');return}
- const remaining=getOtpCooldownUntil(email)-Date.now();
- if(remaining>0){renderOtpCooldown();toast(`Please wait ${Math.ceil(remaining/1000)} seconds before requesting another OTP.`);return}
- if(!cloudConfigured()){toast('Cloud sign-in is not configured');return}
- if(!cloud)cloud=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
- otpRequestInFlight=true;renderOtpCooldown();
- try{
-  const {error}=await cloud.auth.signInWithOtp({email,options:{shouldCreateUser:true}});
-  if(error){
-   const rateLimited=error.status===429||/rate.?limit|too many requests|over_email_send_rate_limit/i.test(error.message||'');
-   if(rateLimited)setOtpCooldown(email,Date.now()+OTP_COOLDOWN_MS);
-   toast(error.message||'Unable to send OTP. Please try again later.');
-   return;
-  }
-  setOtpCooldown(email,Date.now()+OTP_COOLDOWN_MS);
-  toast('OTP sent. Check your IIMK email inbox. You can request another after 60 seconds.');
- }catch(error){toast(error?.message||'Unable to send OTP. Please try again.');}
- finally{otpRequestInFlight=false;renderOtpCooldown();}
+ const {error}=await cloud.auth.signInWithOtp({email,options:{shouldCreateUser:true}});
+ if(error){toast(error.message);return}
+ toast('OTP sent. Check your IIMK email inbox.');
 }
-function initOtpCooldown(){
- const emailInput=$('authEmail');
- if(emailInput)emailInput.addEventListener('input',renderOtpCooldown);
- window.addEventListener('storage',event=>{if(event.key&&event.key.startsWith(OTP_COOLDOWN_PREFIX))renderOtpCooldown();});
- renderOtpCooldown();
-}
-if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',initOtpCooldown,{once:true});else initOtpCooldown();
 async function verifyEmailOtp(){
  if(!cloud){if(!cloudConfigured()){toast('Cloud sign-in is not configured');return}cloud=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY)}
  const email=$('authEmail').value.trim().toLowerCase(),token=$('authToken').value.trim();
