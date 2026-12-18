@@ -36,7 +36,14 @@
 
 .analytics-bar{display:flex;align-items:center;gap:10px;margin:12px 0;font-size:11px}.analytics-bar-label{width:105px;flex:none;color:#52617a}.analytics-bar-track{height:10px;background:#eef1f6;border-radius:20px;overflow:hidden;flex:1}.analytics-bar-fill{height:100%;border-radius:20px;background:linear-gradient(90deg,#3977c9,#d5a84f)}.analytics-bar-value{width:42px;text-align:right;font-weight:800;color:#33425e}.analytics-kpi-note{font-size:10px;color:var(--muted);margin-top:5px}.analytics-status-row{display:flex;justify-content:space-between;gap:10px;padding:12px 0;border-bottom:1px solid var(--line);font-size:11px}.analytics-status-row:last-child{border-bottom:0}.analytics-status-row b{font-size:14px}.analytics-table{width:100%;border-collapse:collapse}.analytics-table td,.analytics-table th{padding:10px;border-bottom:1px solid var(--line);text-align:left;font-size:11px}.analytics-table th{background:#f5f7fb;color:#71809a}.analytics-empty{padding:20px;text-align:center;color:var(--muted);font-size:12px}
 @media(max-width:600px){#analyticsView .grid2{grid-template-columns:1fr}.analytics-bar-label{width:82px;font-size:10px}.analytics-table{min-width:440px}}
-</style></head><body>
+</style>
+<style id="websiteTrafficVisibilityFix">
+/* Keep the administrator traffic report visible on desktop and mobile. */
+#analyticsView #websiteTrafficPanel{display:block!important;visibility:visible!important;opacity:1!important;height:auto!important;max-height:none!important;overflow:visible!important;position:relative!important;}
+#analyticsView #websiteTrafficPanel .stats{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));}
+@media(max-width:600px){#analyticsView #websiteTrafficPanel .stats{grid-template-columns:repeat(2,minmax(0,1fr))!important;}}
+</style>
+</head><body>
 <div class="shell">
 <aside class="sidebar"><div class="brand"><img class="brand-logo" src="../assets/iimk-logo-transparent.png" alt="IIM Kozhikode logo"><div><b>EPGP18 BATCH</b><small>IIM Kozhikode · Quarter V</small></div></div>
 <div class="navlabel">WORKSPACE</div><nav class="nav">
@@ -531,7 +538,7 @@ async function loadWebsiteTraffic(){
  }catch(error){console.error('Website traffic analytics error:',error);put('trafficUpdated','Could not load traffic: '+(error.message||error));if(host)host.innerHTML='<div class="analytics-empty">Check the planner_analytics_events table and its administrator SELECT policy.</div>';}
 }
 
-function showView(id){document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id===id));document.querySelectorAll('.nav button[data-view]').forEach(x=>x.classList.toggle('active',x.dataset.view===id));const titles={dashboard:'Your Quarter V at a glance',courses:'Explore your Quarter V subjects',calendarView:'My personalised calendar',attendanceView:'My class attendance',events:'Events & academic reminders',tasksView:'Academic Task Manager',analyticsView:'Analytics Dashboard',students:'Student directory'};$('pageTitle').textContent=titles[id];if(id==='calendarView')renderCalendar();if(id==='attendanceView')renderAttendance();if(id==='events')renderEvents();if(id==='tasksView'){loadAcademicTasks();}if(id==='analyticsView'){loadAnalyticsDashboard();loadWebsiteTraffic();}if(id!==lastTrackedView){lastTrackedView=id;trackPlannerPageView(id);}if(id==='students')renderStudents();if(id==='courses')renderCourses();if(id==='community')initCommunity();window.scrollTo(0,0)}
+function showView(id){document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id===id));document.querySelectorAll('.nav button[data-view]').forEach(x=>x.classList.toggle('active',x.dataset.view===id));const titles={dashboard:'Your Quarter V at a glance',courses:'Explore your Quarter V subjects',calendarView:'My personalised calendar',attendanceView:'My class attendance',events:'Events & academic reminders',tasksView:'Academic Task Manager',analyticsView:'Analytics Dashboard',students:'Student directory'};$('pageTitle').textContent=titles[id];if(id==='calendarView')renderCalendar();if(id==='attendanceView')renderAttendance();if(id==='events')renderEvents();if(id==='tasksView'){loadAcademicTasks();}if(id==='analyticsView'){const trafficPanel=$('websiteTrafficPanel');if(trafficPanel){trafficPanel.style.setProperty('display','block','important');trafficPanel.style.setProperty('visibility','visible','important');trafficPanel.style.setProperty('opacity','1','important');}loadAnalyticsDashboard();loadWebsiteTraffic();}if(id!==lastTrackedView){lastTrackedView=id;trackPlannerPageView(id);}if(id==='students')renderStudents();if(id==='courses')renderCourses();if(id==='community')initCommunity();window.scrollTo(0,0)}
 
 // Attendance register: intentionally local-first; does not assume an unverified Supabase table/schema.
 const ATT_KEY='iimk_q5_attendance_v1';
