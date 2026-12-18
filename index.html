@@ -66,36 +66,16 @@
 <section class="view active" id="dashboard">
 <div class="hero"><span class="tag">✨ YOUR PERSONAL ACADEMIC COMMAND CENTRE</span><h2>Plan smarter. Learn better.</h2><p>One place for your IIMK Quarter V courses, class schedule, academic events and cohort connections. Select your courses and build a calendar that is truly yours.</p><div class="row" style="margin-top:17px"><button class="btn gold" onclick="showView('courses')">Choose my courses →</button><button class="btn" style="background:#ffffff20" onclick="showView('calendarView')">Open calendar</button></div></div>
  
-<div class="panel" id="q5CancellationNotice" style="margin:16px 0;border:1px solid #d6a84b;background:linear-gradient(135deg,#fff8e7,#fffdf7)">
+<div class="panel" id="dashboardPlannerNotifications" style="margin:16px 0;border:1px solid #d6a84b;background:linear-gradient(135deg,#fff8e7,#fffdf7)">
   <div class="panelhead">
     <div>
-      <h3>🔔 Revised Q5 schedule — changes detected</h3>
-      <div class="sub">EPGP-18 · Quarter V · Schedule revision loaded from the latest platform Excel</div>
+      <h3>🔔 Revised Q5 schedule — latest official update</h3>
+      <div class="sub">Current schedule announcements published by the administrator</div>
     </div>
-    <span class="pill" style="background:#fff1cc;color:#805500">Updated</span>
+    <button class="btn light small" onclick="showView('notificationsView')">View all</button>
   </div>
-  <div style="margin:10px 0 12px;padding:12px;background:#fff1cc;border-radius:8px;line-height:1.8">
-    <b>Schedule changes to review</b><br>
-    <b>Track 4 · EHLAM-002 — Advanced Corporate Communication</b><br>
-    • 15 December 2026, 7:00–9:45 PM — cancelled; rescheduled date awaited.<br>
-    <b>Track 2 · EDSOM-009 — Supply Chain Management (Section A)</b><br>
-    • 7 January 2027, 7:00–9:45 PM → 24 December 2026, 7:00–9:45 PM.<br>
-    • 10 January 2027, 9:00–11:45 AM → 31 January 2027, 9:00–11:45 AM.<br>
-    <b>Track 1 · EOBHR-006 — Leading Self and Organization</b><br>
-    • 21 January 2027, 7:00–9:45 PM → 4 March 2027, 7:00–9:45 PM.<br>
-    <b>Track 5 · EHLAM-010 — Executive Presence, Influence and Storytelling (Section A)</b><br>
-    • 3 January 2027, 12:15–3:00 PM → 21 March 2027, 12:15–3:00 PM.<br><br>
-    <b>Track 1 · EMM-019 — Strategic Marketing</b><br>
-    • 18 December 2026, 7:00–9:45 PM → 19 March 2027, 7:00–9:45 PM.<br>
-    • 19 February 2027, 7:00–9:45 PM → 21 February 2027, 3:30–6:15 PM.<br>
-    • 12 March 2027, 7:00–9:45 PM → 28 February 2027, 3:30–6:15 PM.
-  </div>
-  <div class="row">
-    <button class="btn small" type="button" onclick="enableScheduleNotifications()">🔔 Enable browser notifications</button>
-    <span id="scheduleNotificationStatus" class="sub" aria-live="polite">Schedule update is available in this planner.</span>
-  </div>
+  <div id="dashboardPlannerNotificationList"><div class="empty">Sign in to load the latest schedule update.</div></div>
 </div>
-<div class="panel" id="dashboardPlannerNotifications" style="margin:16px 0"><div class="panelhead"><div><h3>🔔 Latest planner notifications</h3><div class="sub">Official updates from the administrator</div></div><button class="btn light small" onclick="showView('notificationsView')">View all</button></div><div id="dashboardPlannerNotificationList"><div class="empty">Sign in to load updates.</div></div></div>
 
  <div class="stats"><div class="stat"><div class="symbol">📚</div><strong id="statCourses">0</strong><span>Courses in platform schedule</span></div><div class="stat"><div class="symbol">🗓️</div><strong id="statSessions">335</strong><span>Active scheduled class sessions</span></div><div class="stat"><div class="symbol">⭐</div><strong id="statSelected">0</strong><span>My selected courses</span></div><div class="stat"><div class="symbol">🎯</div><strong id="statUpcoming">0</strong><span>Upcoming classes in selection</span></div></div>
 <div class="grid2"><div class="panel"><div class="panelhead"><div><h3>⏰ Next on your timetable</h3><div class="sub">Upcoming sessions from your selected courses</div></div><button class="btn light small" onclick="showView('calendarView')">View calendar</button></div><div id="upcomingList"></div></div><div class="panel"><div class="panelhead"><div><h3>🎨 Track overview</h3><div class="sub">Courses available by track</div></div></div><div id="trackOverview"></div></div></div>
