@@ -314,6 +314,18 @@
  </div>
  <div class="panel"><div class="panelhead"><div><h3>🔥 Most selected courses</h3><div class="sub">Top courses by number of participant enrolments</div></div></div><div id="analyticsCourses" class="tablewrap"></div></div>
  <div class="panel"><div class="panelhead"><div><h3>👥 Cohort participation</h3><div class="sub">Profile completion and course-selection participation</div></div></div><div id="analyticsParticipation"></div></div>
+<div class="panel" id="websiteTrafficPanel">
+  <div class="panelhead"><div><h3>🌐 Website traffic</h3><div class="sub">Page views and estimated unique browsers recorded by the Planner</div></div><button class="btn light small" onclick="loadWebsiteTraffic()">↻ Refresh traffic</button></div>
+  <div class="stats" style="grid-template-columns:repeat(4,minmax(0,1fr));margin:0 0 14px">
+   <div class="stat"><span class="symbol">👣</span><strong id="trafficPageViews">—</strong><span>Total page views</span></div>
+   <div class="stat"><span class="symbol">👥</span><strong id="trafficUnique">—</strong><span>Unique browsers</span></div>
+   <div class="stat"><span class="symbol">📅</span><strong id="trafficToday">—</strong><span>Today's unique browsers</span></div>
+   <div class="stat"><span class="symbol">🔐</span><strong id="trafficSignedIn">—</strong><span>Signed-in visitors</span></div>
+  </div>
+  <div class="sub" id="trafficUpdated" style="margin-bottom:10px">Traffic tracking is being configured.</div>
+  <div id="trafficDaily"></div>
+  <div class="task-notice" style="margin-top:12px">A unique browser is counted using a random ID stored in that browser. One person using multiple browsers/devices may be counted more than once. No IP addresses are collected. Historical visits from before tracking was enabled cannot be reconstructed.</div>
+ </div>
 </section>
 <section class="view" id="tasksView">
  <div class="hero"><span class="tag">📚 ACADEMIC PRODUCTIVITY</span><h2>Academic Task Manager</h2><p>Track assignments, quizzes, examinations, projects and academic activities in one place. Personal tasks stay private; official cohort tasks are shared.</p><div class="row" style="margin-top:16px"><button class="btn gold" onclick="openTaskModal()">＋ Add task</button><button class="btn" style="background:#ffffff20" onclick="loadAcademicTasks()">↻ Refresh</button><button class="btn" style="background:#ffffff20" onclick="enableTaskNotifications()">🔔 Enable alerts</button></div></div>
@@ -483,7 +495,47 @@ function enableScheduleNotifications(){
     else if(status)status.textContent='Permission was not granted. The in-planner alert remains active.';
   }).catch(()=>{if(status)status.textContent='Notification permission could not be requested. The in-planner alert remains active.';});
 }
-function showView(id){document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id===id));document.querySelectorAll('.nav button[data-view]').forEach(x=>x.classList.toggle('active',x.dataset.view===id));const titles={dashboard:'Your Quarter V at a glance',courses:'Explore your Quarter V subjects',calendarView:'My personalised calendar',attendanceView:'My class attendance',events:'Events & academic reminders',tasksView:'Academic Task Manager',analyticsView:'Analytics Dashboard',notificationsView:'Planner Notifications',adminPlannerView:'Admin Calendar Manager',students:'Student directory'};$('pageTitle').textContent=titles[id];if(id==='calendarView')renderCalendar();if(id==='attendanceView')renderAttendance();if(id==='events')renderEvents();if(id==='tasksView'){loadAcademicTasks();}if(id==='analyticsView'){loadAnalyticsDashboard();}if(id==='notificationsView'){loadPlannerNotifications();}if(id==='adminPlannerView'){loadAdminPlanner();}if(id==='students')renderStudents();if(id==='courses')renderCourses();if(id==='community')initCommunity();window.scrollTo(0,0)}
+// Privacy-conscious first-party page-view tracking. No IP address or fingerprinting is used.
+const PLANNER_VISITOR_KEY='epgp18_traffic_visitor_v1';
+let plannerVisitorId='';
+try{
+ plannerVisitorId=localStorage.getItem(PLANNER_VISITOR_KEY)||'';
+ if(!plannerVisitorId){plannerVisitorId=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():'v-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);localStorage.setItem(PLANNER_VISITOR_KEY,plannerVisitorId);}
+}catch(e){plannerVisitorId='session-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);}
+let lastTrackedView='';
+async function trackPlannerPageView(section){
+ if(!cloud||!section)return;
+ try{
+  const payload={event_name:'page_view',section:String(section).slice(0,100),visitor_id:plannerVisitorId,user_id:cloudUser?.id||null};
+  const {error}=await cloud.from('planner_analytics_events').insert(payload);
+  if(error)console.warn('Planner traffic event was not recorded:',error.message);
+ }catch(error){console.warn('Planner traffic tracking unavailable:',error);}
+}
+async function loadWebsiteTraffic(){
+ const put=(id,value)=>{const el=$(id);if(el)el.textContent=value;};
+ const host=$('trafficDaily');if(!cloud||!cloudUser){put('trafficUpdated','Administrator sign-in required');return;}
+ put('trafficUpdated','Loading website traffic…');
+ try{
+  const {data,error}=await cloud.from('planner_analytics_events').select('created_at,visitor_id,user_id,section').eq('event_name','page_view').order('created_at',{ascending:false}).limit(10000);
+  if(error)throw error;
+  const rows=data||[],now=new Date(),todayKey=now.toLocaleDateString('en-CA');
+  const unique=new Set(rows.map(x=>x.visitor_id).filter(Boolean));
+  const todayRows=rows.filter(x=>new Date(x.created_at).toLocaleDateString('en-CA')===todayKey);
+  const todayUnique=new Set(todayRows.map(x=>x.visitor_id).filter(Boolean));
+  const signedIn=new Set(rows.map(x=>x.user_id).filter(Boolean));
+  put('trafficPageViews',rows.length.toLocaleString('en-IN'));
+  put('trafficUnique',unique.size.toLocaleString('en-IN'));
+  put('trafficToday',todayUnique.size.toLocaleString('en-IN'));
+  put('trafficSignedIn',signedIn.size.toLocaleString('en-IN'));
+  const days=[];
+  for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);const key=d.toLocaleDateString('en-CA');const dayRows=rows.filter(x=>new Date(x.created_at).toLocaleDateString('en-CA')===key);days.push({label:d.toLocaleDateString('en-IN',{day:'2-digit',month:'short'}),views:dayRows.length,visitors:new Set(dayRows.map(x=>x.visitor_id).filter(Boolean)).size});}
+  const max=Math.max(1,...days.map(d=>d.views));
+  host.innerHTML='<div class="sub" style="font-weight:700;margin:6px 0 10px">Daily page views · last 7 days</div>'+days.map(d=>`<div class="analytics-bar"><span class="analytics-bar-label">${d.label}</span><div class="analytics-bar-track"><div class="analytics-bar-fill" style="width:${d.views/max*100}%"></div></div><span class="analytics-bar-value">${d.views}</span><span class="analytics-bar-value" title="Unique browsers">${d.visitors} users</span></div>`).join('');
+  put('trafficUpdated','Updated '+now.toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'})+' · '+rows.length.toLocaleString('en-IN')+' page-view events loaded');
+ }catch(error){console.error('Website traffic analytics error:',error);put('trafficUpdated','Could not load traffic: '+(error.message||error));if(host)host.innerHTML='<div class="analytics-empty">Check the planner_analytics_events table and its administrator SELECT policy.</div>';}
+}
+
+function showView(id){document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id===id));document.querySelectorAll('.nav button[data-view]').forEach(x=>x.classList.toggle('active',x.dataset.view===id));const titles={dashboard:'Your Quarter V at a glance',courses:'Explore your Quarter V subjects',calendarView:'My personalised calendar',attendanceView:'My class attendance',events:'Events & academic reminders',tasksView:'Academic Task Manager',analyticsView:'Analytics Dashboard',notificationsView:'Planner Notifications',adminPlannerView:'Admin Calendar Manager',students:'Student directory'};$('pageTitle').textContent=titles[id];if(id==='calendarView')renderCalendar();if(id==='attendanceView')renderAttendance();if(id==='events')renderEvents();if(id==='tasksView'){loadAcademicTasks();}if(id==='analyticsView'){loadAnalyticsDashboard();loadWebsiteTraffic();}if(id==='notificationsView'){loadPlannerNotifications();}if(id==='adminPlannerView'){loadAdminPlanner();}if(id==='students')renderStudents();if(id==='courses')renderCourses();if(id==='community')initCommunity();if(id!==lastTrackedView){lastTrackedView=id;trackPlannerPageView(id);}window.scrollTo(0,0)}
 
 // Attendance register: intentionally local-first; does not assume an unverified Supabase table/schema.
 const ATT_KEY='iimk_q5_attendance_v1';
