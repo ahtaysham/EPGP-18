@@ -301,8 +301,10 @@
   <div class="task-notice warn" style="margin-top:14px">Google Workspace administrator approval or Google OAuth verification may be required for the Gmail read-only permission. If Google displays an access or verification warning, stop and share the warning screenshot rather than bypassing it.</div>
  </div>
  <div class="panel" style="margin-top:16px">
-  <div class="panelhead"><div><h3>📥 Academic schedule email scanner</h3><div class="sub">Find Excel and CSV schedule attachments in the connected IIMK mailbox.</div></div><span class="pill" id="gmailScanBadge">Not scanned</span></div>
-  <div class="task-notice">The scanner reads spreadsheet attachments from recent emails and stages their rows for review. It does not change the live calendar or publish notifications.</div>
+  <div class="panelhead"><div><h3>📥 Academic schedule email scanner</h3><div class="sub">Scan Gmail attachments or import the downloaded Moodle timetable.</div></div><span class="pill" id="gmailScanBadge">Not scanned</span></div>
+  <div class="task-notice">The scanner reads spreadsheet attachments from recent emails. For Moodle resource links, download the Excel file from IIMK LMS and import it here. Imports are staged for review; no live calendar or notifications are changed.</div>
+  <div class="task-notice" style="margin-top:12px">Moodle resource import: download the QV timetable from the IIMK LMS link, then select the downloaded Excel file below. The file is staged for review only.</div>
+  <div class="row" style="margin-top:10px;align-items:center"><input id="moodleScheduleFile" type="file" accept=".xlsx,.xls,.csv" class="field" style="max-width:360px"><button class="btn gold" type="button" id="moodleImportButton" onclick="importMoodleScheduleFile()">Import Moodle timetable</button></div>
   <div class="row" style="margin-top:12px"><button class="btn gold" type="button" id="gmailScanButton" onclick="scanIimkScheduleEmails()">Scan IIMK emails</button><button class="btn light" type="button" onclick="compareIimkScheduleImports()">Detect schedule changes</button><button class="btn light" type="button" onclick="loadGmailScheduleImports()">Refresh review queue</button></div>
   <div id="gmailScanMessage" class="sub" style="margin-top:12px">Connect Gmail, then scan for schedule attachments.</div>
   <div id="gmailScheduleImports" style="margin-top:12px"><div class="empty">No imported schedule attachments loaded.</div></div>
@@ -584,6 +586,11 @@ async function checkIimkGmailSession(){
   }
  }catch(e){gmailUi('Could not verify Gmail connection: '+(e.message||e),'Check failed','warn');}
 }
+async function importMoodleScheduleFile(){
+ const input=document.getElementById("moodleScheduleFile"),btn=document.getElementById("moodleImportButton"),msg=document.getElementById("gmailScanMessage"),badge=document.getElementById("gmailScanBadge");
+ try{if(!taskIsAdmin)throw new Error("Administrator access required.");if(!cloudConfigured())throw new Error("Planner database is not configured.");if(!cloud)cloud=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);const {data,error}=await cloud.auth.getSession();if(error)throw error;const token=data.session?.access_token;if(!token)throw new Error("Please sign in first.");const file=input?.files?.[0];if(!file)throw new Error("Download the Moodle Excel file and select it first.");btn.disabled=true;btn.textContent="Importing…";badge.textContent="Importing";msg.textContent="Uploading and validating the Moodle timetable. No calendar changes will be made…";const form=new FormData();form.append("file",file,file.name);const res=await fetch(SUPABASE_URL+"/functions/v1/gmail-schedule-import-upload",{method:"POST",headers:{Authorization:"Bearer "+token},body:form});const result=await res.json();if(!res.ok)throw new Error(result.error||"Moodle timetable import failed.");msg.textContent="Imported "+result.attachment+" ("+result.rows+" timetable row(s)). Now click Detect schedule changes. No calendar entries or notifications were changed.";badge.textContent="File imported";input.value="";await loadGmailScheduleImports();}catch(e){msg.textContent="Moodle import failed: "+(e.message||e);badge.textContent="Import failed";}finally{btn.disabled=false;btn.textContent="Import Moodle timetable";}
+}
+
 async function scanIimkScheduleEmails(){
  const btn=document.getElementById('gmailScanButton'),msg=document.getElementById('gmailScanMessage'),badge=document.getElementById('gmailScanBadge');
  try{
