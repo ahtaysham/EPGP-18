@@ -300,6 +300,13 @@
   </div>
   <div class="task-notice warn" style="margin-top:14px">Google Workspace administrator approval or Google OAuth verification may be required for the Gmail read-only permission. If Google displays an access or verification warning, stop and share the warning screenshot rather than bypassing it.</div>
  </div>
+ <div class="panel" style="margin-top:16px">
+  <div class="panelhead"><div><h3>📥 Academic schedule email scanner</h3><div class="sub">Find Excel and CSV schedule attachments in the connected IIMK mailbox.</div></div><span class="pill" id="gmailScanBadge">Not scanned</span></div>
+  <div class="task-notice">The scanner reads spreadsheet attachments from recent emails and stages their rows for review. It does not change the live calendar or publish notifications.</div>
+  <div class="row" style="margin-top:12px"><button class="btn gold" type="button" id="gmailScanButton" onclick="scanIimkScheduleEmails()">Scan IIMK emails</button><button class="btn light" type="button" onclick="compareIimkScheduleImports()">Detect schedule changes</button><button class="btn light" type="button" onclick="loadGmailScheduleImports()">Refresh review queue</button></div>
+  <div id="gmailScanMessage" class="sub" style="margin-top:12px">Connect Gmail, then scan for schedule attachments.</div>
+  <div id="gmailScheduleImports" style="margin-top:12px"><div class="empty">No imported schedule attachments loaded.</div></div>
+ </div>
 </section>
 
 
@@ -577,6 +584,48 @@ async function checkIimkGmailSession(){
   }
  }catch(e){gmailUi('Could not verify Gmail connection: '+(e.message||e),'Check failed','warn');}
 }
+async function scanIimkScheduleEmails(){
+ const btn=document.getElementById('gmailScanButton'),msg=document.getElementById('gmailScanMessage'),badge=document.getElementById('gmailScanBadge');
+ try{
+  if(!cloudConfigured())throw new Error('Planner database is not configured.');
+  if(!cloud)cloud=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
+  const {data,error}=await cloud.auth.getSession();if(error)throw error;
+  const token=data.session?.access_token;if(!token)throw new Error('Please sign in first.');
+  if((data.session.user.email||'').toLowerCase()!==IIMK_GMAIL_ALLOWED)throw new Error('Sign in with the authorized IIMK account.');
+  btn.disabled=true;btn.textContent='Scanning…';msg.textContent='Reading recent Gmail messages and spreadsheet attachments…';badge.textContent='Scanning';
+  const res=await fetch(SUPABASE_URL+'/functions/v1/gmail-schedule-scan',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:'{}'});
+  const result=await res.json();if(!res.ok)throw new Error(result.error||'Scan failed.');
+  msg.textContent='Scanned '+result.scannedMessages+' messages. Staged '+result.importsStored+' attachment record(s). No calendar changes were made.';
+  badge.textContent='Scan complete';await loadGmailScheduleImports();
+ }catch(e){msg.textContent='Scan could not complete: '+(e.message||e);badge.textContent='Scan failed';}
+ finally{btn.disabled=false;btn.textContent='Scan IIMK emails';}
+}
+async function compareIimkScheduleImports(){
+ const msg=document.getElementById('gmailScanMessage');
+ try{
+  if(!cloudConfigured())throw new Error('Planner database is not configured.');
+  if(!cloud)cloud=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
+  const {data,error}=await cloud.auth.getSession();if(error)throw error;
+  const token=data.session?.access_token;if(!token)throw new Error('Please sign in first.');
+  msg.textContent='Comparing imported spreadsheet rows with the current shared schedule…';
+  const res=await fetch(SUPABASE_URL+'/functions/v1/gmail-schedule-compare',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:'{}'});
+  const result=await res.json();if(!res.ok)throw new Error(result.error||'Comparison failed.');
+  msg.textContent='Comparison complete: '+result.proposed_schedule_changes+' proposed change(s), '+result.manual_review_rows+' row(s) needing manual review, '+result.unchanged_rows+' unchanged row(s). Nothing has been published.';
+  await loadGmailScheduleImports();
+ }catch(e){msg.textContent='Comparison could not complete: '+(e.message||e);}
+}
+async function loadGmailScheduleImports(){
+ const host=document.getElementById('gmailScheduleImports');if(!host)return;
+ try{
+  if(!cloudConfigured())return;
+  if(!cloud)cloud=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
+  const {data:sessionData}=await cloud.auth.getSession();if(!sessionData.session?.access_token){host.innerHTML='<div class="empty">Sign in as the planner administrator to view imported schedules.</div>';return;}
+  const {data,error}=await cloud.from('gmail_schedule_imports').select('id,message_subject,message_date,attachment_name,parsed_rows,proposed_changes,status,created_at').order('created_at',{ascending:false}).limit(30);
+  if(error)throw error;if(!data?.length){host.innerHTML='<div class="empty">No schedule attachments have been imported yet.</div>';return;}
+  host.innerHTML=data.map(item=>{const count=Array.isArray(item.parsed_rows)?item.parsed_rows.length:0;const proposals=Array.isArray(item.proposed_changes)?item.proposed_changes:[];const safe=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));const details=proposals.map(p=>{if(p.kind==='schedule_change')return '<div class="task-notice warn" style="margin-top:8px"><b>Proposed change · '+safe(p.normalized?.code)+' · Track '+safe(p.normalized?.track??'not specified')+'</b><div class="sub">'+safe(p.old_values?.date)+' '+safe(p.old_values?.time)+' → '+safe(p.new_values?.date)+' '+safe(p.new_values?.time)+'</div><div class="sub">Faculty: '+safe(p.old_values?.faculty)+' → '+safe(p.new_values?.faculty)+'</div><div class="sub">Awaiting admin approval. No live changes made.</div></div>';return '<div class="task-notice" style="margin-top:8px"><b>Manual review required</b><div class="sub">'+safe(p.reason||'Unable to match this row safely.')+'</div></div>';}).join('');return '<div class="task-notice" style="margin:8px 0"><b>'+safe(item.attachment_name)+'</b><div class="sub">'+safe(item.message_subject||'No subject')+' · '+count+' spreadsheet row(s) · '+safe(item.status)+'</div><div class="sub">Received: '+(item.message_date?safe(new Date(item.message_date).toLocaleString('en-IN')):'Date unavailable')+'</div>'+details+'</div>';}).join('');
+ }catch(e){host.innerHTML='<div class="task-notice warn">Could not load review queue: '+String(e.message||e).replace(/[&<>]/g,'')+'</div>';}
+}
+
 async function connectIimkGmail(){
  try{
   if(!cloudConfigured())throw new Error('Planner authentication is not configured.');
@@ -603,7 +652,7 @@ async function connectIimkGmail(){
  }
 })();
 
-function showView(id){document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id===id));document.querySelectorAll('.nav button[data-view]').forEach(x=>x.classList.toggle('active',x.dataset.view===id));const titles={dashboard:'Your Quarter V at a glance',courses:'Explore your Quarter V subjects',calendarView:'My personalised calendar',attendanceView:'My class attendance',events:'Events & academic reminders',tasksView:'Academic Task Manager',analyticsView:'Analytics Dashboard',notificationsView:'Planner Notifications',adminPlannerView:'Admin Calendar Manager',students:'Student directory',gmailIntegrationView:'IIMK Gmail Integration'};$('pageTitle').textContent=titles[id];if(id==='gmailIntegrationView')checkIimkGmailSession();if(id==='calendarView')renderCalendar();if(id==='attendanceView')renderAttendance();if(id==='events')renderEvents();if(id==='tasksView'){loadAcademicTasks();}if(id==='analyticsView'){loadAnalyticsDashboard();loadWebsiteTraffic();}if(id==='notificationsView'){loadPlannerNotifications();}if(id==='adminPlannerView'){loadAdminPlanner();}if(id==='students')renderStudents();if(id==='courses')renderCourses();if(id==='community')initCommunity();if(id!==lastTrackedView){lastTrackedView=id;trackPlannerPageView(id);}window.scrollTo(0,0)}
+function showView(id){document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id===id));document.querySelectorAll('.nav button[data-view]').forEach(x=>x.classList.toggle('active',x.dataset.view===id));const titles={dashboard:'Your Quarter V at a glance',courses:'Explore your Quarter V subjects',calendarView:'My personalised calendar',attendanceView:'My class attendance',events:'Events & academic reminders',tasksView:'Academic Task Manager',analyticsView:'Analytics Dashboard',notificationsView:'Planner Notifications',adminPlannerView:'Admin Calendar Manager',students:'Student directory',gmailIntegrationView:'IIMK Gmail Integration'};$('pageTitle').textContent=titles[id];if(id==='gmailIntegrationView'){checkIimkGmailSession();loadGmailScheduleImports();}if(id==='calendarView')renderCalendar();if(id==='attendanceView')renderAttendance();if(id==='events')renderEvents();if(id==='tasksView'){loadAcademicTasks();}if(id==='analyticsView'){loadAnalyticsDashboard();loadWebsiteTraffic();}if(id==='notificationsView'){loadPlannerNotifications();}if(id==='adminPlannerView'){loadAdminPlanner();}if(id==='students')renderStudents();if(id==='courses')renderCourses();if(id==='community')initCommunity();if(id!==lastTrackedView){lastTrackedView=id;trackPlannerPageView(id);}window.scrollTo(0,0)}
 
 // Attendance register: intentionally local-first; does not assume an unverified Supabase table/schema.
 const ATT_KEY='iimk_q5_attendance_v1';
