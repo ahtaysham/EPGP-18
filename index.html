@@ -565,8 +565,17 @@ async function checkIimkGmailSession(){
   const email=(data.session?.user?.email||'').toLowerCase();
   if(!email){gmailUi('You are not signed in. Open Cohort Directory & Login and sign in with your IIMK email first.','Sign-in required','warn');return;}
   if(email!==IIMK_GMAIL_ALLOWED){gmailUi('Signed in as '+email+'. This Gmail integration is currently restricted to '+IIMK_GMAIL_ALLOWED+'.','Wrong account','warn');return;}
-  gmailUi('Signed in as '+email+'. You can now start Google authorization.','Planner signed in','ok');
- }catch(e){gmailUi('Could not check your planner session: '+(e.message||e),'Check failed','warn');}
+  gmailUi('Planner signed in as '+email+'. Checking the saved Gmail authorization…','Checking…','warn');
+  const statusRes=await fetch(SUPABASE_URL+'/functions/v1/email-sync-?status=1',{method:'GET',cache:'no-store',headers:{'Accept':'application/json'}});
+  if(!statusRes.ok)throw new Error('Gmail connection status could not be verified (HTTP '+statusRes.status+').');
+  const status=await statusRes.json();
+  if(status.connected && status.email===IIMK_GMAIL_ALLOWED){
+   const when=status.connected_at?new Date(status.connected_at).toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'}):'saved';
+   gmailUi('Gmail is securely connected for '+status.email+'. Read-only authorization is saved ('+when+').','Gmail connected','ok');
+  }else{
+   gmailUi('Planner signed in as '+email+'. Gmail authorization is not yet recorded. Select Connect IIMK Gmail to authorize it.','Not connected','warn');
+  }
+ }catch(e){gmailUi('Could not verify Gmail connection: '+(e.message||e),'Check failed','warn');}
 }
 async function connectIimkGmail(){
  try{
@@ -586,7 +595,7 @@ async function connectIimkGmail(){
  if(status==='connected'){
   window.addEventListener('DOMContentLoaded',()=>{
    showView('gmailIntegrationView');
-   gmailUi('Google authorization returned to the planner. The callback is expected to have saved the encrypted refresh token; connection status still needs server-side verification before email sync is enabled.','Authorization returned','warn');
+   gmailUi('Google authorization returned. Verifying the saved Gmail connection…','Checking…','warn');
   },{once:true});
   params.delete('gmail');const query=params.toString();history.replaceState({},'',window.location.pathname+(query?'?'+query:'')+window.location.hash);
  }else if(status==='error'){
