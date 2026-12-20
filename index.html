@@ -45,6 +45,118 @@
 
 .analytics-bar{display:flex;align-items:center;gap:10px;margin:12px 0;font-size:11px}.analytics-bar-label{width:105px;flex:none;color:#52617a}.analytics-bar-track{height:10px;background:#eef1f6;border-radius:20px;overflow:hidden;flex:1}.analytics-bar-fill{height:100%;border-radius:20px;background:linear-gradient(90deg,#3977c9,#d5a84f)}.analytics-bar-value{width:42px;text-align:right;font-weight:800;color:#33425e}.analytics-kpi-note{font-size:10px;color:var(--muted);margin-top:5px}.analytics-status-row{display:flex;justify-content:space-between;gap:10px;padding:12px 0;border-bottom:1px solid var(--line);font-size:11px}.analytics-status-row:last-child{border-bottom:0}.analytics-status-row b{font-size:14px}.analytics-table{width:100%;border-collapse:collapse}.analytics-table td,.analytics-table th{padding:10px;border-bottom:1px solid var(--line);text-align:left;font-size:11px}.analytics-table th{background:#f5f7fb;color:#71809a}.analytics-empty{padding:20px;text-align:center;color:var(--muted);font-size:12px}
 @media(max-width:600px){#analyticsView .grid2{grid-template-columns:1fr}.analytics-bar-label{width:82px;font-size:10px}.analytics-table{min-width:440px}}
+
+
+/* Dark-mode surface and typography balance: keep all text readable on dark cards.
+   Light theme is intentionally untouched. */
+html[data-theme="dark"] body :is(.stat,.panel,.coursecard,.profile,.datebox,.calgrid,.day,.modal,.field,.task-stat,.task-item,.task-card,.analytics-card,.analytics-kpi,.analytics-panel,.analytics-status-row,.hub-resource,.hub-pack-card,.hub-sub-accordion,.hub-sub-accordion-body,.hub-accordion-toggle,.hub-sub-accordion-toggle,.notice-class-row,.planner-notice-card,.dashboard-notice-item,.tablewrap,.dropdown-menu){
+  background-color:#151f32!important;
+  color:#e8eef8!important;
+  border-color:#34445d!important;
+}
+html[data-theme="dark"] body :is(.stat,.panel,.coursecard,.profile,.datebox,.calgrid,.day,.modal,.task-stat,.task-item,.task-card,.analytics-card,.analytics-kpi,.analytics-panel,.analytics-status-row,.hub-resource,.planner-notice-card,.dashboard-notice-item) :is(h1,h2,h3,h4,h5,p,strong,b,span,small,label,div){
+  color:inherit;
+}
+html[data-theme="dark"] body :is(.stat span,.sub,.notice-intro,.notice-meta-row,.notice-class-row small,.task-meta,.analytics-kpi-note,.analytics-status-row span,.hub-note,.hub-resource small,.profile small){
+  color:#aebbd0!important;
+}
+html[data-theme="dark"] body :is(.datebox,.dow){background-color:#202d44!important;color:#e8eef8!important}
+html[data-theme="dark"] body .day.muted{background:#111b2c!important;color:#8291a9!important}
+html[data-theme="dark"] body .day.today{background:#283047!important}
+html[data-theme="dark"] body .btn.light,
+html[data-theme="dark"] body .btn.outline,
+html[data-theme="dark"] body .pill,
+html[data-theme="dark"] body .task-chip,
+html[data-theme="dark"] body .selectbtn{background:#263650!important;color:#edf3fc!important;border-color:#40516c!important}
+html[data-theme="dark"] body .btn.gold{background:#d5a84f!important;color:#17233d!important}
+html[data-theme="dark"] body .btn:not(.gold){color:#f4f7fc}
+html[data-theme="dark"] body .avatar{background:#263650!important;color:#f4f7fc!important}
+html[data-theme="dark"] body .notice-class-row{background:#1b2940!important}
+
+/* Calendar-specific dark theme: override inline pastel track/event colours */
+html[data-theme="dark"] body .calgrid{background:#111b2d!important;border-color:#34445d!important}
+html[data-theme="dark"] body .calgrid .dow{background:#202d44!important;color:#e2eaf6!important;border-color:#34445d!important}
+html[data-theme="dark"] body .calgrid .day{background:#151f32!important;color:#e8eef8!important;border-color:#34445d!important}
+html[data-theme="dark"] body .calgrid .day.muted{background:#101a2b!important;color:#8795aa!important}
+html[data-theme="dark"] body .calgrid .day.today{background:#26334a!important}
+html[data-theme="dark"] body .calgrid .daynum{color:#dce6f5!important}
+html[data-theme="dark"] body .calgrid .eventchip{background:#263750!important;color:#f0f5fd!important;border:1px solid #405675!important;box-shadow:none!important}
+html[data-theme="dark"] body .calgrid .eventchip b,
+html[data-theme="dark"] body .calgrid .eventchip .event-subject,
+html[data-theme="dark"] body .calgrid .eventchip .event-time{color:#f0f5fd!important}
+html[data-theme="dark"] body .calgrid .day .sub{color:#b6c3d7!important}
+html[data-theme="dark"] body .calendarhead .btn.light,
+html[data-theme="dark"] body .calendarhead .btn.outline{background:#263750!important;color:#edf3fc!important;border:1px solid #405675!important}
+html[data-theme="dark"] body .calendarhead .pill{background:#263750!important;color:#e8eef8!important;border:1px solid #405675!important}
+html[data-theme="dark"] body .notice-arrow{color:#f0c66e!important}
+html[data-theme="dark"] body .notice-time{border-color:#40516c!important}
+html[data-theme="dark"] body .field,
+html[data-theme="dark"] body input,
+html[data-theme="dark"] body select,
+html[data-theme="dark"] body textarea{background:#111d30!important;color:#edf3fc!important}
+html[data-theme="dark"] body a{color:#9fc5ff!important}
+
+
+
+/* Final cross-page dark-theme surface and text correction.
+   These overrides are scoped to dark mode; the light theme is unchanged. */
+html[data-theme="dark"] body #dashboardPlannerNotifications,
+html[data-theme="dark"] body .att-summary,
+html[data-theme="dark"] body .att-actions button:not(.chosen),
+html[data-theme="dark"] body .task-notice,
+html[data-theme="dark"] body .task-chip,
+html[data-theme="dark"] body .analytics-table th,
+html[data-theme="dark"] body .analytics-bar-track,
+html[data-theme="dark"] body .empty,
+html[data-theme="dark"] body .field,
+html[data-theme="dark"] body .datebox,
+html[data-theme="dark"] body .upcoming,
+html[data-theme="dark"] body .course-row,
+html[data-theme="dark"] body .course-item,
+html[data-theme="dark"] body .resource-item,
+html[data-theme="dark"] body .resource-card,
+html[data-theme="dark"] body .event-item,
+html[data-theme="dark"] body .attendance-card,
+html[data-theme="dark"] body .att-summary,
+html[data-theme="dark"] body .att-course,
+html[data-theme="dark"] body .admin-card,
+html[data-theme="dark"] body .admin-section,
+html[data-theme="dark"] body .notification-list,
+html[data-theme="dark"] body .notification-item,
+html[data-theme="dark"] body .list-item {
+  background:#151f32!important;
+  background-image:none!important;
+  color:#e8eef8!important;
+  border-color:#34445d!important;
+}
+html[data-theme="dark"] body #dashboardPlannerNotifications {
+  background:#151f32!important;
+  background-image:none!important;
+  box-shadow:0 10px 28px rgba(0,0,0,.22)!important;
+}
+html[data-theme="dark"] body #dashboardPlannerNotifications :is(h1,h2,h3,h4,h5,p,span,div,strong,b,small,label) {
+  color:#e8eef8!important;
+}
+html[data-theme="dark"] body :is(.att-course-label,.task-notice,.task-chip,.analytics-bar-label,.analytics-bar-value,.analytics-empty,.analytics-table th,.empty,.field small,.field label,.sub,.hint,.help-text,.description,.meta,.caption,.eyebrow,.sidefoot,.navlabel) {
+  color:#b9c6d9!important;
+}
+html[data-theme="dark"] body :is(.task-notice.warn,.task-chip.urgent,.task-chip.high) {
+  background:#382d22!important;
+  color:#f3d39a!important;
+  border-color:#655036!important;
+}
+html[data-theme="dark"] body .analytics-bar-track {background:#263650!important}
+html[data-theme="dark"] body .att-actions button.chosen {background:#30476a!important;color:#fff!important}
+html[data-theme="dark"] body :is(.att-summary h4,.task-stat b,.analytics-bar-value,.analytics-status-row b,.planner-notice-card strong,.dashboard-notice-item strong) {color:#f4f7fc!important}
+html[data-theme="dark"] body :is(.panelhead,.panelhead h3,.panelhead .sub) {color:#e8eef8!important}
+html[data-theme="dark"] body :is(.panelhead .sub,.notice-intro,.notice-meta-row,.notice-class-row small,.notice-time small,.notice-old small,.notice-new small) {color:#b9c6d9!important}
+html[data-theme="dark"] body :is(.panel,.card,.stat,.task-stat,.task-card,.analytics-card,.analytics-kpi,.analytics-panel,.analytics-status-row,.hub-resource,.hub-pack-card,.hub-sub-accordion,.hub-sub-accordion-body,.planner-notice-card,.dashboard-notice-item,.notice-class-row,.att-summary,.task-notice,.notification-item,.resource-card,.event-item) :is(p,span,div,label,strong,b,small,li) {text-shadow:none!important}
+html[data-theme="dark"] body :is(.panel,.card,.stat,.task-stat,.task-card,.analytics-card,.analytics-kpi,.analytics-panel,.analytics-status-row,.hub-resource,.hub-pack-card,.hub-sub-accordion,.hub-sub-accordion-body,.planner-notice-card,.dashboard-notice-item,.notice-class-row,.att-summary,.task-notice,.notification-item,.resource-card,.event-item) {border-color:#34445d!important}
+html[data-theme="dark"] body :is(.analytics-table th,.analytics-table td) {background-color:#17243a!important;color:#e8eef8!important}
+html[data-theme="dark"] body :is(.task-chip,.pill,.tag,.badge) {background-color:#263650!important;color:#e8eef8!important}
+html[data-theme="dark"] body :is(.hero,.batch-masthead) {color:#f5f7fb!important}
+html[data-theme="dark"] body .hero :is(h1,h2,h3,p,span,div) {color:#f5f7fb!important}
+
 </style></head><body>
 <div class="shell">
 <aside class="sidebar"><div class="brand"><img class="brand-logo" src="assets/iimk-logo-transparent.png" alt="IIM Kozhikode logo"><div><b>EPGP18 BATCH</b><small>IIM Kozhikode · Quarter V</small></div></div>
@@ -2265,6 +2377,24 @@ html[data-theme="dark"] body .theme-switch{color:#e8eef8!important}
 .dashboard-notice-item .notice-class-row{grid-template-columns:minmax(0,1fr) 12px minmax(0,1fr);gap:4px;padding:6px}
 .dashboard-notice-item .notice-time{grid-column:1/-1;border-left:0;border-top:1px solid var(--line);padding:5px 0 0}
 @media(max-width:600px){.notice-class-row{grid-template-columns:minmax(0,1fr) 14px minmax(0,1fr);gap:5px;padding:8px}.notice-time{grid-column:1/-1;border-left:0;border-top:1px solid var(--line);padding:6px 0 0}.notice-class-row b{font-size:10px}.planner-notice-card{padding:14px}}
+
+
+
+/* Global dark-theme accessibility pass across every planner view and dashboard */
+html[data-theme="dark"] body :is(.stat,.stat-card,.kpi,.metric-card,.analytics-card,.analytics-kpi,.analytics-panel,.analytics-status-row,.chart-card,.chart-container,.dashboard-card,.summary-card,.info-card,.content-card,.widget,.widget-card,.data-card,.course-card,.course-tile,.event-card,.task-item,.task-stat,.task-card,.profile-card,.notice-card,.notification-card,.message-card,.empty-state,.tablewrap,.table-wrap,.calendar,.calgrid,.day,.modal,.modal-content,.dropdown-menu,.dropdown-content,.popover,.tooltip,.accordion,.accordion-item,.accordion-content,.tab-panel,.tab-content,.form-card,.field-group,.filter-panel,.search-panel,.hub-resource,.hub-pack-card,.hub-sub-accordion,.hub-sub-accordion-body,.hub-accordion-toggle,.hub-sub-accordion-toggle,.planner-notice-card,.dashboard-notice-item,.notice-class-row){
+  background-color:#151f32!important;
+  border-color:#34445d!important;
+  color:#e8eef8!important;
+}
+html[data-theme="dark"] body :is(.stat,.stat-card,.kpi,.metric-card,.analytics-card,.analytics-kpi,.analytics-panel,.analytics-status-row,.chart-card,.chart-container,.dashboard-card,.summary-card,.info-card,.content-card,.widget,.widget-card,.data-card,.course-card,.course-tile,.event-card,.task-item,.task-stat,.task-card,.profile-card,.notice-card,.notification-card,.message-card,.empty-state,.tablewrap,.table-wrap,.calendar,.calgrid,.day,.modal,.modal-content,.dropdown-menu,.dropdown-content,.popover,.accordion,.accordion-item,.accordion-content,.tab-panel,.tab-content,.form-card,.field-group,.filter-panel,.search-panel,.hub-resource,.hub-pack-card,.hub-sub-accordion,.hub-sub-accordion-body,.planner-notice-card,.dashboard-notice-item,.notice-class-row) :is(h1,h2,h3,h4,h5,h6,p,span,div,label,strong,b,em,small,li,dt,dd){color:inherit!important}
+html[data-theme="dark"] body :is(.stat,.stat-card,.kpi,.metric-card,.analytics-kpi) :is(.value,.number,.count,.metric-value){color:#f5f8ff!important}
+html[data-theme="dark"] body :is(.muted,.subtle,.hint,.help-text,.description,.meta,.eyebrow,.caption,.text-muted,.stat-label,.kpi-label,.analytics-kpi-note,.analytics-status-row small){color:#aebbd0!important}
+html[data-theme="dark"] body :is(.analytics-card,.analytics-kpi,.stat,.stat-card,.kpi,.metric-card,.dashboard-card,.summary-card,.info-card,.content-card,.widget-card,.data-card,.course-card,.course-tile,.event-card,.task-card,.notice-card,.notification-card,.message-card,.chart-card,.chart-container){box-shadow:0 8px 24px rgba(0,0,0,.18)!important}
+html[data-theme="dark"] body :is(.analytics-card,.analytics-kpi,.stat,.stat-card,.kpi,.metric-card,.dashboard-card,.summary-card,.info-card,.content-card,.widget-card,.data-card,.course-card,.course-tile,.event-card,.task-card,.notice-card,.notification-card,.message-card,.chart-card,.chart-container) :is(svg text,.chart-label,.axis-label){fill:#dce6f5!important;color:#dce6f5!important}
+html[data-theme="dark"] body :is(.tab,.tab-button,.filter-chip,.segmented-control button,.pagination button){background:#202d44!important;color:#dce6f5!important;border-color:#40516c!important}
+html[data-theme="dark"] body :is(.tab.active,.tab-button.active,.filter-chip.active,.segmented-control button.active){background:#30476a!important;color:#fff!important}
+html[data-theme="dark"] body hr{border-color:#34445d!important}
+html[data-theme="dark"] body .notice-class-row{background:#1b2940!important}
 
 </style>
 
