@@ -42,3 +42,13 @@
 - [ ] Add server-side file signature validation and malware scanning
 - [ ] Define evidence retention, withdrawal, and deletion workflow
 - [ ] Add audited evidence viewer to the admin UI after staging validation
+
+
+## Alumni verification workflow — source implementation
+- [x] Draft server-generated request IDs and private evidence object keys
+- [x] Draft applicant submit/resubmit RPCs
+- [x] Draft admin claim, correction, approve and reject transitions
+- [x] Add claim/correction controls to admin source UI
+- [ ] Build student-facing submission and correction upload UI
+- [ ] Add secure admin evidence viewing after staging tests
+- [ ] Validate state transitions, audit events, Storage policies and concurrency in staging
