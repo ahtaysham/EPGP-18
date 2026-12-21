@@ -28,10 +28,10 @@ The browser never receives the service-role key or raw object path. Required Edg
 - Signed URL expires after 60 seconds.
 - Bucket remains private and no public URL is created.
 - Verify pop-up behavior on supported mobile and desktop browsers.
-- Add a dedicated evidence-view audit event before production if policy requires tracking every view.
+- Verify that each successful signed-link issuance appears in the evidence access log and reviewer summary.
 
 ## Limitations
 - No file signature validation or malware scanning.
-- Signed-link issuance is not yet recorded in the platform audit log.
+- Signed-link issuance is recorded in a dedicated evidence-access log; it is separate from the row-change audit log.
 - A signed URL is a bearer link during its short lifetime; administrators must not copy or share it.
 - The function is not deployed and no live evidence is accessible through the current app.
