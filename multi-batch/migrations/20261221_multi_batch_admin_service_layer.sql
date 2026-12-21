@@ -65,7 +65,7 @@ begin
   if (select auth.uid()) is null or not public.epgp_is_platform_admin() then
     raise exception 'Platform administrator access required' using errcode = '42501';
   end if;
-  if p_new_status not in ('planned','active','completed','archived') then
+  if p_new_status is null or p_new_status not in ('planned','active','completed','archived') then
     raise exception 'Invalid cohort status' using errcode = '22023';
   end if;
 
@@ -106,7 +106,7 @@ begin
   if (select auth.uid()) is null or not public.epgp_is_platform_admin() then
     raise exception 'Platform administrator access required' using errcode = '42501';
   end if;
-  if p_decision not in ('approved','rejected') then
+  if p_decision is null or p_decision not in ('approved','rejected') then
     raise exception 'Decision must be approved or rejected' using errcode = '22023';
   end if;
   if p_reviewer_note is not null and length(p_reviewer_note) > 2000 then
@@ -170,7 +170,7 @@ begin
   if (select auth.uid()) is null or not public.epgp_is_platform_admin() then
     raise exception 'Platform administrator access required' using errcode = '42501';
   end if;
-  if p_new_status not in ('active','suspended','revoked') then
+  if p_new_status is null or p_new_status not in ('active','suspended','revoked') then
     raise exception 'Invalid membership status' using errcode = '22023';
   end if;
 
