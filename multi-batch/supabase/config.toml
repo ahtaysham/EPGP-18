@@ -1,5 +1,5 @@
-# Supabase CLI configuration for this development function.
-# The function performs its own high-entropy x-worker-secret check.
-# Keep WORKER_SECRET server-side and rotate it if exposed.
 [functions.send-alumni-notifications]
 verify_jwt = false
+
+[functions.admin-alumni-evidence-url]
+verify_jwt = true
