@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<title>EPGP Private Test Lab</title>
+<style>
+:root{--navy:#142747;--blue:#2857a4;--ink:#172338;--muted:#64748b;--line:#dce4ee;--bg:#f3f6fa;--card:#fff;--green:#176b45;--amber:#875400}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}.top{background:var(--navy);color:#fff;padding:18px max(18px,calc((100vw - 1120px)/2))}.top h1{margin:0;font-size:25px}.top p{margin:4px 0 0;color:#d5e0ef}.wrap{max-width:1120px;margin:22px auto;padding:0 16px}.warning{background:#fff5df;border:1px solid #f0d9a8;color:#704b08;padding:13px 15px;border-radius:12px;margin-bottom:16px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:17px}.card h2{font-size:17px;margin:0 0 6px}.muted{color:var(--muted);font-size:13px}.link{display:inline-block;margin-top:12px;text-decoration:none;background:var(--blue);color:white;padding:9px 13px;border-radius:8px;font-weight:700}.tag{font-size:11px;border-radius:20px;padding:4px 8px;background:#e9f1fb;color:#244d89;font-weight:750}.checks{margin-top:18px}.checks label{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line)}input{margin-top:4px;accent-color:var(--blue)}.progress{height:8px;background:#e8edf4;border-radius:20px;overflow:hidden;margin:10px 0}.bar{height:100%;width:0;background:var(--green)}button{border:0;border-radius:8px;padding:8px 11px;background:#eaf0f7;color:var(--navy);font-weight:700;cursor:pointer}.foot{font-size:12px;color:var(--muted);padding:22px 0}
+@media(max-width:680px){.grid{grid-template-columns:1fr}.top{padding:16px}.wrap{margin:14px auto}}
+</style>
+</head>
+<body>
+<header class="top"><h1>EPGP Private Test Lab</h1><p>Development branch only · Not a public release · Demo data only</p></header>
+<main class="wrap">
+<div class="warning"><strong>Isolation notice:</strong> This test lab is not connected to the live EPGP-18 planner or either existing Supabase project. Do not enter real student, alumni, contact, or evidence data. No production deployment is authorised.</div>
+<section class="grid">
+<article class="card"><span class="tag">DEMO · NO BACKEND</span><h2>Main multi-cohort portal</h2><p class="muted">Overview, role switcher, cohort selector, academic hub, community, alumni network and demo admin review.</p><a class="link" href="../prototype/index.html">Open portal prototype</a></article>
+<article class="card"><span class="tag">DEMO · LOCAL BROWSER</span><h2>Cohort administration</h2><p class="muted">Create draft cohorts, validate required fields, inspect CSV structure and test activation guards.</p><a class="link" href="../prototype/cohort-admin.html">Open cohort admin</a></article>
+<article class="card"><span class="tag">DEMO · LOCAL BROWSER</span><h2>Membership administration</h2><p class="muted">Search the sample queue, approve/reject requests, suspend/reactivate sample memberships and inspect local activity.</p><a class="link" href="../prototype/membership-admin.html">Open membership admin</a></article>
+<article class="card"><span class="tag">SOURCE ONLY · BACKEND REQUIRED</span><h2>Authenticated platform admin</h2><p class="muted">OTP sign-in, platform-admin gate, cohort lifecycle, alumni review, membership controls, audit trail and evidence access history. Requires a separate staging Supabase project and reviewed migrations.</p><a class="link" href="../admin/index.html">Open admin source UI</a></article>
+<article class="card"><span class="tag">SOURCE ONLY · BACKEND REQUIRED</span><h2>Student alumni verification</h2><p class="muted">OTP sign-in, cohort selection, verification request, private evidence upload, status and correction resubmission. Requires a separate staging Supabase project.</p><a class="link" href="../student/alumni-verification.html">Open student portal source UI</a></article>
+<article class="card"><span class="tag">REVIEW DOCUMENT</span><h2>Full test plan</h2><p class="muted">Role access, privacy, cohort isolation, state transitions, mobile layouts and production regression gates.</p><a class="link" href="../TEST_PLAN.md">Open test plan</a></article>
+</section>
+<section class="card checks">
+<h2>Private review checklist</h2><p class="muted">Tick items as you personally test them. Progress is stored only in this browser's local storage.</p>
+<div class="progress"><div id="bar" class="bar"></div></div><p id="count" class="muted">0 of 12 checks complete</p>
+<div id="items">
+<label><input type="checkbox" data-k="1"> Main portal opens and all five navigation tabs respond.</label>
+<label><input type="checkbox" data-k="2"> Role switcher updates the relevant portal content correctly.</label>
+<label><input type="checkbox" data-k="3"> Cohort selector updates cohort-specific labels and content.</label>
+<label><input type="checkbox" data-k="4"> Search, reset-demo and other visible controls behave correctly.</label>
+<label><input type="checkbox" data-k="5"> Cohort admin validates missing fields and date ranges.</label>
+<label><input type="checkbox" data-k="6"> Cohort admin rejects malformed CSV and duplicate rows.</label>
+<label><input type="checkbox" data-k="7"> Cohort activation remains blocked until required details are present.</label>
+<label><input type="checkbox" data-k="8"> Membership queue filters, approve/reject and status actions work in demo mode.</label>
+<label><input type="checkbox" data-k="9"> Student portal layout, OTP screens and request form are reviewed (without connecting production).</label>
+<label><input type="checkbox" data-k="10"> Admin portal layout, tabs, tables and action states are reviewed (without connecting production).</label>
+<label><input type="checkbox" data-k="11"> Mobile layout checked at phone width; no clipped controls or horizontal overflow.</label>
+<label><input type="checkbox" data-k="12"> Light/dark and accessibility checks completed where supported; no unreadable text.</label>
+</div>
+<button id="reset" type="button">Reset checklist</button>
+</section>
+<p class="foot">This launcher is a development aid, not an authentication boundary. Anyone with repository access may be able to read branch source. Keep real data and credentials out of this branch. Do not publish this folder.</p>
+</main>
+<script>
+const boxes=[...document.querySelectorAll('input[type=checkbox]')],key='epgp-private-test-lab-v1';
+function render(){let n=0;boxes.forEach(b=>{b.checked=localStorage.getItem(key+'-'+b.dataset.k)==='1';if(b.checked)n++});document.getElementById('bar').style.width=(n/boxes.length*100)+'%';document.getElementById('count').textContent=n+' of '+boxes.length+' checks complete'}
+boxes.forEach(b=>b.addEventListener('change',()=>{localStorage.setItem(key+'-'+b.dataset.k,b.checked?'1':'0');render()}));
+document.getElementById('reset').addEventListener('click',()=>{boxes.forEach(b=>localStorage.removeItem(key+'-'+b.dataset.k));render()});render();
+</script>
+</body></html>
