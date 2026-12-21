@@ -71,3 +71,12 @@
 - [ ] Configure verified sender and provider secrets in isolated staging only
 - [ ] Deploy Edge Function and trusted scheduler to staging; test all transitions and failure modes
 - [ ] Enable live delivery only after explicit approval
+
+
+## Administrator evidence review — source implementation
+- [x] Add admin-only Edge Function with JWT and database admin-role checks
+- [x] Issue 60-second signed URLs only after authorization and evidence lookup
+- [x] Add View evidence action to admin console without displaying object paths
+- [x] Document deployment requirements and negative staging tests
+- [ ] Add evidence-view audit event and confirm retention requirements
+- [ ] Deploy and validate against private Storage in isolated staging only
