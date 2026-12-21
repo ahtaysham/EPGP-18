@@ -15,3 +15,13 @@ Open `index.html` for the multi-batch portal overview or `cohort-admin.html` for
 - The CSV pre-check is a convenience check, not a security or identity verification control.
 - Do not paste real student or alumni personal data into this demo.
 - Do not treat EPGP-19/20 sample entries as confirmed real cohorts.
+
+
+## Membership administration preview
+
+Open `membership-admin.html` to review the synthetic membership queue, inspect the membership register, toggle demo access status and view the local activity trail.
+
+- Approval/rejection and suspend/reactivate actions update only in-memory browser data.
+- The page has no authentication, Supabase connection, email delivery, evidence access or persistent storage.
+- The activity trail is illustrative; it is not the production audit table.
+- Use synthetic data only. Never enter real student or alumni records.
