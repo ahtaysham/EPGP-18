@@ -71,3 +71,9 @@ Use GitHub branch commits and local SQL review. No paid Supabase branch, product
 - Does not use a service-role key or bypass database authorization from the browser.
 - The interface is committed on the development branch only. It is not deployed and cannot operate until the foundation, audit and admin service-layer migrations are reviewed and applied to a separate staging project.
 - Private evidence file access and roster import are not yet implemented.
+
+
+## Private alumni evidence storage
+- `PRIVATE_EVIDENCE_STORAGE.md` documents the private evidence bucket, ownership checks, access rules, upload sequence, and staging security tests.
+- `migrations/20261221_multi_batch_private_evidence_storage.sql` is a draft only; it has not been executed.
+- Evidence storage remains disconnected until a separate staging Supabase project is available and the SQL is reviewed and approved.
