@@ -110,3 +110,11 @@ Use GitHub branch commits and local SQL review. No paid Supabase branch, product
 - The evidence URL Edge Function records a successful issuance before returning the 60-second signed URL and fails closed if the audit insert fails.
 - The admin console shows the latest evidence access events alongside the existing administrative audit trail.
 - The log records issuance, not proof that a file was opened, downloaded, or read. Retention and staging validation remain open.
+
+
+## Private test lab
+- `test-lab/index.html` is a branch-only launcher for the sample portal, cohort admin demo, membership admin demo, authenticated admin source UI, and student alumni verification source UI.
+- `PRIVATE_TESTING_CHECKLIST.md` contains the page-by-page and cross-cutting review matrix.
+- The launcher stores checklist ticks in the local browser only. It is not an access-control system and must not be published.
+- Backend-dependent admin/student flows remain blocked until a separate staging Supabase project is available and the draft migrations are reviewed and tested.
+- No GitHub Pages setting, production branch, production planner file, or Supabase project was changed as part of this test-lab work.
