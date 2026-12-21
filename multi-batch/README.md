@@ -77,3 +77,9 @@ Use GitHub branch commits and local SQL review. No paid Supabase branch, product
 - `PRIVATE_EVIDENCE_STORAGE.md` documents the private evidence bucket, ownership checks, access rules, upload sequence, and staging security tests.
 - `migrations/20261221_multi_batch_private_evidence_storage.sql` is a draft only; it has not been executed.
 - Evidence storage remains disconnected until a separate staging Supabase project is available and the SQL is reviewed and approved.
+
+
+## Alumni verification workflow
+- `ALUMNI_VERIFICATION_WORKFLOW.md` defines applicant submission, admin claim, correction, approval/rejection, and the request state machine.
+- `migrations/20261221_multi_batch_alumni_verification_workflow.sql` is a draft only and has not been executed.
+- The admin source includes claim-review and request-correction controls; it requires the separate staging schema and is not live-connected.
