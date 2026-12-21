@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#142747"><title>EPGP Network · Cohort administration preview</title>
+<style>
+:root{--navy:#142747;--blue:#2857a4;--ink:#172338;--muted:#64748b;--line:#dce4ee;--bg:#f4f7fb;--card:#fff;--green:#176b45;--amber:#8a5100;--red:#a12b2b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}.top{background:var(--navy);color:#fff;padding:16px max(18px,calc((100vw - 1120px)/2));display:flex;justify-content:space-between;align-items:center;gap:12px}.brand{font-weight:800}.sub{font-size:12px;color:#cbd5e1}.wrap{max-width:1120px;margin:24px auto;padding:0 18px}.intro{background:linear-gradient(120deg,#172f55,#315b9c);color:white;border-radius:18px;padding:22px;margin-bottom:18px}.intro h1{margin:0 0 5px;font-size:27px}.intro p{margin:0;color:#e1eafa}.grid{display:grid;grid-template-columns:1.15fr .85fr;gap:16px}.card{background:var(--card);border:1px solid var(--line);border-radius:15px;padding:18px;min-width:0}.card h2{font-size:18px;margin:0 0 12px}.muted{color:var(--muted)}.small{font-size:12px;color:var(--muted)}label{display:block;font-weight:650;font-size:13px;margin:12px 0 5px}input,select,textarea{width:100%;padding:10px 11px;border:1px solid #cbd5e1;border-radius:9px;background:white;color:var(--ink);font:inherit}textarea{min-height:130px;font-family:ui-monospace,monospace;font-size:12px}.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}.btn{border:0;border-radius:9px;background:var(--blue);color:#fff;padding:10px 14px;font-weight:700;cursor:pointer}.btn.secondary{background:#edf2f8;color:var(--navy)}.btn:disabled{opacity:.45;cursor:not-allowed}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:11px 8px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.5px}.tag{display:inline-block;border-radius:20px;padding:3px 9px;font-size:11px;font-weight:750;background:#e9eef5;color:#42536a}.tag.active{background:#e7f5ed;color:var(--green)}.tag.draft{background:#fff3dc;color:var(--amber)}.tag.archived{background:#eef0f3;color:#5e6875}.feedback{margin-top:12px;padding:10px 12px;border-radius:9px;background:#edf5ff;color:#21477f;font-size:13px}.feedback.error{background:#fff0f0;color:var(--red)}.checks{padding-left:18px;margin:10px 0}.checks li{margin:5px 0}.foot{margin:18px 0 30px;text-align:center;color:var(--muted);font-size:12px}@media(max-width:760px){.grid{grid-template-columns:1fr}.row{grid-template-columns:1fr}.top{padding:13px 16px}.intro h1{font-size:23px}}
+</style></head>
+<body>
+<header class="top"><div class="brand">EPGP NETWORK <div class="sub">Cohort administration · isolated development preview</div></div><a class="sub" href="./index.html" style="color:white">← Main preview</a></header>
+<main class="wrap">
+<section class="intro"><h1>Cohort registry</h1><p>Create and manage cohort records before inviting members or importing a trusted roster.</p></section>
+<div class="grid">
+<section class="card">
+<h2>Create a cohort</h2>
+<p class="muted small">The internal code is generated sequentially. Display name and dates are separate fields and must be verified before activation.</p>
+<form id="cohortForm">
+<label for="code">Internal cohort code</label><input id="code" readonly>
+<label for="display">Display name</label><input id="display" maxlength="100" placeholder="e.g. EPGP 2027–2029" required>
+<div class="row"><div><label for="start">Programme start</label><input id="start" type="date"></div><div><label for="end">Programme end</label><input id="end" type="date"></div></div>
+<label for="source">Roster / official source reference</label><input id="source" maxlength="180" placeholder="e.g. IIMK programme office confirmation">
+<label for="notes">Admin notes (not visible to members)</label><input id="notes" maxlength="250" placeholder="Optional">
+<div class="actions"><button class="btn" type="submit">Save as draft</button><button class="btn secondary" type="reset">Clear</button></div>
+<div id="formMsg" aria-live="polite"></div>
+</form>
+</section>
+<section class="card">
+<h2>Roster CSV pre-check</h2>
+<p class="muted small">Paste CSV text to check its structure and duplicate email/roll-number values. This does not upload or save a roster.</p>
+<label for="csv">CSV content</label><textarea id="csv" placeholder="roll_no,email,full_name&#10;EPGP/19/001,student@example.com,Example Student"></textarea>
+<div class="actions"><button class="btn" id="checkCsv" type="button">Check CSV</button><button class="btn secondary" id="clearCsv" type="button">Clear</button></div>
+<div id="csvResult" aria-live="polite"></div>
+<ul class="checks small"><li>Preview only; no account matching or invitations.</li><li>Use only a trusted, authorised roster source.</li><li>Do not paste real student personal data into this demo.</li></ul>
+</section>
+<section class="card" style="grid-column:1/-1">
+<h2>Registered cohorts</h2><p class="muted small">Demo records are stored in this browser only. They are not written to Supabase or GitHub.</p>
+<div class="tablewrap"><table><thead><tr><th>Internal code</th><th>Display name</th><th>Programme dates</th><th>Source</th><th>Status</th><th>Action</th></tr></thead><tbody id="cohortRows"></tbody></table></div>
+<div id="registryMsg" aria-live="polite"></div>
+</section></div>
+<div class="foot">Development preview only · Sample records · No production connection</div>
+</main>
+<script>
+const KEY='epgp_multi_batch_registry_demo_v1';
+const initial=[
+{code:'EPGP-18',display:'EPGP-18 · Existing cohort reference',start:'',end:'',source:'Initial known cohort reference; official dates and roster pending confirmation',notes:'',status:'draft'},
+{code:'EPGP-19',display:'',start:'',end:'',source:'',notes:'Illustrative placeholder; not confirmed',status:'draft'},
+{code:'EPGP-20',display:'',start:'',end:'',source:'',notes:'Illustrative placeholder; not confirmed',status:'draft'}
+];
+let cohorts=load();
+function load(){try{const x=JSON.parse(localStorage.getItem(KEY));return Array.isArray(x)?x:initial.map(v=>({...v}))}catch{return initial.map(v=>({...v}))}}
+function save(){localStorage.setItem(KEY,JSON.stringify(cohorts))}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function nextCode(){let max=18;cohorts.forEach(c=>{const m=/^EPGP-(\d+)$/.exec(c.code);if(m)max=Math.max(max,Number(m[1]))});return 'EPGP-'+(max+1)}
+function setNext(){document.querySelector('#code').value=nextCode()}
+function render(){document.querySelector('#cohortRows').innerHTML=cohorts.map((c,i)=>'<tr><td><strong>'+esc(c.code)+'</strong></td><td>'+esc(c.display||'Not set')+'</td><td>'+esc(c.start||'—')+'<br>'+esc(c.end||'—')+'</td><td>'+esc(c.source||'Not supplied')+'</td><td><span class="tag '+esc(c.status)+'">'+esc(c.status)+'</span></td><td><select aria-label="Change status for '+esc(c.code)+'" data-status="'+i+'"><option value="draft" '+(c.status==='draft'?'selected':'')+'>Draft</option><option value="active" '+(c.status==='active'?'selected':'')+'>Active</option><option value="archived" '+(c.status==='archived'?'selected':'')+'>Archived</option></select></td></tr>').join('');document.querySelectorAll('[data-status]').forEach(s=>s.addEventListener('change',()=>{const c=cohorts[Number(s.dataset.status)];if(s.value==='active'&&(!c.display||!c.source)){s.value=c.status;document.querySelector('#registryMsg').innerHTML='<div class="feedback error">Activation blocked: add a verified display name and roster/source reference first.</div>';return}c.status=s.value;save();render();document.querySelector('#registryMsg').innerHTML='<div class="feedback">Status updated in this browser demo only.</div>'}));setNext()}
+document.querySelector('#cohortForm').addEventListener('submit',e=>{e.preventDefault();const display=document.querySelector('#display').value.trim(),start=document.querySelector('#start').value,end=document.querySelector('#end').value,source=document.querySelector('#source').value.trim();if(!display||!source){document.querySelector('#formMsg').innerHTML='<div class="feedback error">Display name and source reference are required.</div>';return}if(start&&end&&end<start){document.querySelector('#formMsg').innerHTML='<div class="feedback error">Programme end date cannot be earlier than start date.</div>';return}const code=nextCode();cohorts.push({code,display,start,end,source,notes:document.querySelector('#notes').value.trim(),status:'draft'});save();e.target.reset();document.querySelector('#formMsg').innerHTML='<div class="feedback">Saved '+esc(code)+' as a draft. Confirm its details before activation.</div>';render()});
+document.querySelector('#checkCsv').onclick=()=>{const raw=document.querySelector('#csv').value.trim(),out=document.querySelector('#csvResult');if(!raw){out.innerHTML='<div class="feedback error">Paste CSV text first.</div>';return}const lines=raw.split(/\r?\n/).filter(x=>x.trim()),parse=line=>{const a=[];let v='',q=false;for(let i=0;i<line.length;i++){const ch=line[i];if(ch==='"'&&line[i+1]==='"'&&q){v+='"';i++}else if(ch==='"')q=!q;else if(ch===','&&!q){a.push(v.trim());v=''}else v+=ch}a.push(v.trim());return a};const header=parse(lines[0]).map(x=>x.toLowerCase().replace(/\s+/g,'_'));const emailIdx=header.indexOf('email'),rollIdx=header.findIndex(x=>['roll_no','roll_number','registration_number'].includes(x));const errors=[];if(emailIdx<0)errors.push('Missing email column.');if(rollIdx<0)errors.push('Missing roll_no (or roll_number) column.');const seenE=new Set(),seenR=new Set();let duplicates=0;lines.slice(1).forEach((line,i)=>{const row=parse(line);if(row.length!==header.length)errors.push('Row '+(i+2)+': column count does not match header.');if(emailIdx>=0){const v=(row[emailIdx]||'').toLowerCase();if(v&&seenE.has(v)){duplicates++;errors.push('Duplicate email at row '+(i+2)+'.')}if(v)seenE.add(v)}if(rollIdx>=0){const v=(row[rollIdx]||'').toLowerCase();if(v&&seenR.has(v)){duplicates++;errors.push('Duplicate roll number at row '+(i+2)+'.')}if(v)seenR.add(v)}});const good=errors.length===0;out.innerHTML='<div class="feedback '+(good?'':'error')+'"><strong>'+(good?'Structure check passed':'Issues found')+'</strong><br>Data rows: '+Math.max(0,lines.length-1)+' · Duplicate values: '+duplicates+(errors.length?'<ul>'+errors.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'<br>Required identifier columns detected. This is not identity verification.')+'</div>'};
+document.querySelector('#clearCsv').onclick=()=>{document.querySelector('#csv').value='';document.querySelector('#csvResult').innerHTML=''};
+render();
+</script></body></html>
