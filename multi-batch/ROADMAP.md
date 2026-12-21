@@ -52,3 +52,13 @@
 - [ ] Build student-facing submission and correction upload UI
 - [ ] Add secure admin evidence viewing after staging tests
 - [ ] Validate state transitions, audit events, Storage policies and concurrency in staging
+
+
+## Student-facing alumni portal — source implementation
+- [x] Add OTP sign-in and runtime-only development project configuration
+- [x] Add cohort selection and applicant verification form
+- [x] Add private evidence upload and failed-upload retry flow
+- [x] Add applicant request-status view and correction resubmission
+- [ ] Validate auth settings, RPCs, Storage RLS and upload behavior in staging
+- [ ] Add secure admin evidence preview and signed URL issuance
+- [ ] Add email notifications for status changes and correction requests
