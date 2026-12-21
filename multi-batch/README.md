@@ -90,3 +90,9 @@ Use GitHub branch commits and local SQL review. No paid Supabase branch, product
 - The portal requires a separate development Supabase URL and publishable key entered at runtime; production project URL is blocked.
 - It calls the draft applicant RPCs and private Storage bucket. It is not operational until the migrations are reviewed and applied to an isolated staging project.
 - No production credentials, service-role key, or evidence files are embedded in the source.
+
+## Alumni email notifications
+- `ALUMNI_EMAIL_NOTIFICATIONS.md` documents the notification outbox, event triggers, provider setup gates, and staging tests.
+- `migrations/20261221_multi_batch_alumni_notifications.sql` is a draft-only outbox and enqueue/claim migration.
+- `supabase/functions/send-alumni-notifications/index.ts` is a server-side Resend adapter; secrets are environment-only and never included in browser code.
+- No provider, verified sender, scheduler, Edge Function deployment, secrets, or live database changes have been configured. Email notifications are not live.
