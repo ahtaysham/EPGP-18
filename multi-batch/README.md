@@ -96,3 +96,10 @@ Use GitHub branch commits and local SQL review. No paid Supabase branch, product
 - `migrations/20261221_multi_batch_alumni_notifications.sql` is a draft-only outbox and enqueue/claim migration.
 - `supabase/functions/send-alumni-notifications/index.ts` is a server-side Resend adapter; secrets are environment-only and never included in browser code.
 - No provider, verified sender, scheduler, Edge Function deployment, secrets, or live database changes have been configured. Email notifications are not live.
+
+
+## Administrator evidence review
+- `admin/index.html` includes a View evidence action that calls the admin-only Edge Function without displaying raw object paths.
+- `supabase/functions/admin-alumni-evidence-url/index.ts` validates the user JWT and database admin role before issuing a 60-second signed URL from the private bucket.
+- `ADMIN_EVIDENCE_REVIEW.md` documents the access flow and staging tests.
+- Source-only: the function is not deployed, no Supabase project has been changed, and no live evidence is accessible through the current app.
