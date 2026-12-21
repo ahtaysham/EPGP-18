@@ -15,7 +15,7 @@
 - [x] Roster CSV structure pre-check (no upload or identity matching)
 - [x] Additive audit and self-review hardening migration draft
 - [ ] Review SQL/RLS, admin bootstrap, audit access and trigger behavior
-- [x] Draft trusted admin RPC service layer for cohort creation/lifecycle, alumni review and membership status\n- [x] Revoke direct authenticated-client writes to protected admin tables in the service-layer draft\n- [ ] Review RPC ownership, grants, RLS behavior and audit capture in disposable staging\n- [ ] Implement authenticated cohort CRUD and admin audit trail in disposable staging
+- [x] Draft trusted admin RPC service layer for cohort creation/lifecycle, alumni review and membership status\n- [x] Revoke direct authenticated-client writes to protected admin tables in the service-layer draft\n- [ ] Review RPC ownership, grants, RLS behavior and audit capture in disposable staging\n- [x] Build authenticated browser admin interface using email OTP and admin-role gate\n- [x] Wire cohort, alumni review, membership status and audit views to planned Supabase RPC/table APIs\n- [ ] Apply reviewed migrations and validate the interface in disposable staging\n- [ ] Implement authenticated cohort CRUD and admin audit trail in disposable staging
 - [ ] Implement trusted roster import with preview, matching and duplicate resolution
 - [ ] Implement membership approval, suspension and transfer
 
