@@ -13,7 +13,8 @@
 - [x] Browser-only cohort registry prototype with sequential internal codes
 - [x] Draft-first cohort lifecycle and activation guard
 - [x] Roster CSV structure pre-check (no upload or identity matching)
-- [ ] Review SQL/RLS, admin bootstrap and audit design
+- [x] Additive audit and self-review hardening migration draft
+- [ ] Review SQL/RLS, admin bootstrap, audit access and trigger behavior
 - [ ] Implement authenticated cohort CRUD and admin audit trail in disposable staging
 - [ ] Implement trusted roster import with preview, matching and duplicate resolution
 - [ ] Implement membership approval, suspension and transfer
