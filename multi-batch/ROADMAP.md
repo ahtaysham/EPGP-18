@@ -62,3 +62,12 @@
 - [ ] Validate auth settings, RPCs, Storage RLS and upload behavior in staging
 - [ ] Add secure admin evidence preview and signed URL issuance
 - [ ] Add email notifications for status changes and correction requests
+
+## Alumni email notifications — source implementation
+- [x] Add transactional notification outbox draft and status-transition enqueue trigger
+- [x] Add server-side Edge Function source with Resend adapter and environment-only secrets
+- [x] Add minimal privacy-safe email templates for submit, correction, resubmit, approval and rejection
+- [ ] Review SQL grants, worker authentication, concurrency, retry and retention semantics
+- [ ] Configure verified sender and provider secrets in isolated staging only
+- [ ] Deploy Edge Function and trusted scheduler to staging; test all transitions and failure modes
+- [ ] Enable live delivery only after explicit approval
