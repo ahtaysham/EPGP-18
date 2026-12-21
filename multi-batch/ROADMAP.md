@@ -4,25 +4,28 @@
 - [x] Isolated GitHub development branch
 - [x] Initial cohort/membership/alumni verification schema draft
 - [x] Security and rollout specification
+- [x] Student/alumni/admin workflow specification
+- [x] Standalone responsive portal prototype (sample data only)
+- [x] Security and regression test plan
 - [ ] Review SQL and run tests in disposable staging only
 
 ## Phase 2 — Cohort administration
-- Batch creation and lifecycle management
-- Verified roster import with duplicate detection
-- Membership approval, suspension, and transfer
-- Audit trail and exportable admin review queue
+- [ ] Batch creation and lifecycle management
+- [ ] Verified roster import with duplicate detection
+- [ ] Membership approval, suspension, and transfer
+- [ ] Audit trail and exportable admin review queue
 
 ## Phase 3 — Student workspace
-- Batch-aware schedule, attendance, courses, tasks, marksheets, notifications
-- Keep existing EPGP-18 experience as the first cohort adapter
-- Ensure every academic record is scoped to the correct batch
+- [ ] Batch-aware schedule, attendance, courses, tasks, marksheets, notifications
+- [ ] Keep existing EPGP-18 experience as the first cohort adapter
+- [ ] Ensure every academic record is scoped to the correct batch
 
 ## Phase 4 — Alumni portal
-- Alumni profile and directory with opt-in visibility
-- Mentorship, events, jobs/referrals, and professional networking
-- Archived academic access according to cohort and institutional permissions
+- [ ] Alumni profile and directory with opt-in visibility
+- [ ] Mentorship, events, jobs/referrals, and professional networking
+- [ ] Archived academic access according to cohort and institutional permissions
 
 ## Phase 5 — Pilot and release
-- Pilot with one verified new cohort and a small alumni group
-- Test access isolation, account recovery, privacy, mobile responsiveness, and existing planner regression
-- Production release only after explicit approval
+- [ ] Pilot with one verified new cohort and a small alumni group
+- [ ] Test access isolation, account recovery, privacy, mobile responsiveness, and existing planner regression
+- [ ] Production release only after explicit approval
