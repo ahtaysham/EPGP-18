@@ -6,6 +6,15 @@
 - No paid Supabase branch is required. The SQL migration is prepared for review and is **not executed** against production.
 - The existing EPGP-18 planner remains the reference application until a separately tested integration is approved.
 
+## Internal cohort-code convention
+The platform will use the following internal identifiers:
+- `EPGP-18`
+- `EPGP-19`
+- `EPGP-20`
+- Sequentially thereafter: `EPGP-21`, `EPGP-22`, etc.
+
+These are EPGP Planner internal cohort codes. They do not claim to be the official IIM Kozhikode naming convention. Each cohort record must separately store its verified display name, programme dates, status, and roster source. Do not infer start/end dates or member lists from the internal code.
+
 ## Product model
 One platform supports multiple EPGP cohorts and alumni, with a shared identity and cohort-scoped academic data.
 
@@ -19,7 +28,7 @@ A user may hold a membership in more than one cohort over time. Supabase Auth UU
 
 ## Onboarding and verification
 1. User signs in through the existing supported authentication mechanism.
-2. User selects or requests a cohort; no user-created cohort is trusted automatically.
+2. User selects or requests an internal cohort code; no user-created cohort is trusted automatically.
 3. Existing students can be matched against a trusted roster.
 4. Alumni submit a request with cohort and evidence reference. Evidence is stored privately and reviewed by an authorised administrator.
 5. Admin approves or rejects; every decision is audited.
@@ -27,7 +36,7 @@ A user may hold a membership in more than one cohort over time. Supabase Auth UU
 7. Users are encouraged to add and verify a durable personal email before institutional access ends. Account recovery must preserve the same Auth UUID where possible; never create duplicate identities merely because an old email is inaccessible.
 
 ## Initial cohort registry
-Create cohort records only from verified programme records. Do not infer cohort codes from year ranges. EPGP-18 is the initial known cohort; later cohorts require confirmed official names, dates, and roster sources.
+`EPGP-18` is the first known cohort reference. `EPGP-19`, `EPGP-20`, and subsequent codes are approved internal identifiers; their official display names, dates, status, and rosters must still be confirmed before activation.
 
 ## Data separation
 Every new cohort-owned record must carry a `batch_id` (or reference a parent record that does). Reads and writes must be scoped by verified membership and role. Do not expose evidence files publicly.
