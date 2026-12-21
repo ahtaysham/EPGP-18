@@ -59,3 +59,15 @@ Every new cohort-owned record must carry a `batch_id` (or reference a parent rec
 
 ## Free development route
 Use GitHub branch commits and local SQL review. No paid Supabase branch, production SQL execution, or production credentials are required to prepare this foundation.
+
+
+## Admin interface build
+
+- Authenticated admin UI: `admin/index.html`.
+- Uses Supabase email OTP with account creation disabled; the user must already have an Auth account.
+- Calls `epgp_is_platform_admin()` before revealing admin screens.
+- Uses the cohort creation/lifecycle, alumni review and membership status RPCs from the admin service-layer draft.
+- Reads the audit table through its admin-only RLS policy.
+- Does not use a service-role key or bypass database authorization from the browser.
+- The interface is committed on the development branch only. It is not deployed and cannot operate until the foundation, audit and admin service-layer migrations are reviewed and applied to a separate staging project.
+- Private evidence file access and roster import are not yet implemented.
