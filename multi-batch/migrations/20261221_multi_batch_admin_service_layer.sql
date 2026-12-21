@@ -146,7 +146,13 @@ begin
           verified_at = now(),
           verified_by = (select auth.uid()),
           updated_at = now()
+      where public.epgp_batch_memberships.membership_status <> 'revoked'
     returning id into v_membership_id;
+
+    if v_membership_id is null then
+      raise exception 'A revoked membership cannot be restored through alumni approval; use a separately reviewed reinstatement workflow'
+        using errcode = '22023';
+    end if;
   end if;
 
   return v_membership_id;
