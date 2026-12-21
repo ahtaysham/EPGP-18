@@ -83,3 +83,10 @@ Use GitHub branch commits and local SQL review. No paid Supabase branch, product
 - `ALUMNI_VERIFICATION_WORKFLOW.md` defines applicant submission, admin claim, correction, approval/rejection, and the request state machine.
 - `migrations/20261221_multi_batch_alumni_verification_workflow.sql` is a draft only and has not been executed.
 - The admin source includes claim-review and request-correction controls; it requires the separate staging schema and is not live-connected.
+
+
+## Student alumni verification portal
+- `student/alumni-verification.html` is the student-facing source interface for email OTP sign-in, cohort selection, alumni request submission, private evidence upload, request status, correction notes, and corrected evidence resubmission.
+- The portal requires a separate development Supabase URL and publishable key entered at runtime; production project URL is blocked.
+- It calls the draft applicant RPCs and private Storage bucket. It is not operational until the migrations are reviewed and applied to an isolated staging project.
+- No production credentials, service-role key, or evidence files are embedded in the source.
