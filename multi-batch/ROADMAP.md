@@ -33,3 +33,12 @@
 - [ ] Pilot with one verified new cohort and a small alumni group
 - [ ] Test access isolation, account recovery, privacy, mobile responsiveness, and existing planner regression
 - [ ] Production release only after explicit approval
+
+
+## Security hardening — in progress
+- [x] Draft private alumni evidence bucket and owner/admin-only Storage RLS policies
+- [x] Document evidence upload sequence, access model, and negative security tests
+- [ ] Review and test Storage policies in a separate staging project
+- [ ] Add server-side file signature validation and malware scanning
+- [ ] Define evidence retention, withdrawal, and deletion workflow
+- [ ] Add audited evidence viewer to the admin UI after staging validation
