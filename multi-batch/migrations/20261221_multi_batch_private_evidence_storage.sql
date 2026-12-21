@@ -64,7 +64,6 @@ using (
 
 -- Deliberately no UPDATE or DELETE policy for authenticated users.
 -- Replacing/removing evidence requires a future audited admin workflow.
-revoke all on storage.objects from anon;
 commit;
 
 -- STAGING TESTS REQUIRED:
