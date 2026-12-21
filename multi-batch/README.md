@@ -1,0 +1,52 @@
+# EPGP Planner — Multi-Batch & Alumni Foundation
+
+## Development safety
+- This work is isolated on `multi-batch-alumni-foundation`.
+- Production branch `main`, `v2/index.html`, current authentication, and the existing Supabase project are not modified by this foundation.
+- No paid Supabase branch is required. The SQL migration is prepared for review and is **not executed** against production.
+- The existing EPGP-18 planner remains the reference application until a separately tested integration is approved.
+
+## Product model
+One platform supports multiple EPGP cohorts and alumni, with a shared identity and cohort-scoped academic data.
+
+### Roles
+- **Student:** access to their active cohort's academic workspace and community.
+- **Alumni:** access to alumni directory, professional profile, mentorship, events, jobs/referrals, and permitted archived cohort resources.
+- **Cohort administrator:** manage one or more assigned cohorts, subject to central admin approval.
+- **Platform administrator:** approve identities, manage cohorts, memberships, and audit records.
+
+A user may hold a membership in more than one cohort over time. Supabase Auth UUID is the durable identity key; email is a contact/login attribute, not the cohort identity.
+
+## Onboarding and verification
+1. User signs in through the existing supported authentication mechanism.
+2. User selects or requests a cohort; no user-created cohort is trusted automatically.
+3. Existing students can be matched against a trusted roster.
+4. Alumni submit a request with cohort and evidence reference. Evidence is stored privately and reviewed by an authorised administrator.
+5. Admin approves or rejects; every decision is audited.
+6. Alumni status is granted only after approval. Email domain alone is not proof of alumni identity.
+7. Users are encouraged to add and verify a durable personal email before institutional access ends. Account recovery must preserve the same Auth UUID where possible; never create duplicate identities merely because an old email is inaccessible.
+
+## Initial cohort registry
+Create cohort records only from verified programme records. Do not infer cohort codes from year ranges. EPGP-18 is the initial known cohort; later cohorts require confirmed official names, dates, and roster sources.
+
+## Data separation
+Every new cohort-owned record must carry a `batch_id` (or reference a parent record that does). Reads and writes must be scoped by verified membership and role. Do not expose evidence files publicly.
+
+## Delivery phases
+1. **Foundation (this branch):** schema, security model, onboarding/admin workflow specification.
+2. **Staging:** create a free local/test Supabase environment or use a disposable test project; validate migrations and RLS with separate student, alumni, cohort-admin, and platform-admin accounts.
+3. **Integration:** connect the new modules to the existing planner only after a schema and auth compatibility review.
+4. **Pilot:** invite a small verified cohort; test recovery, privacy, and cross-cohort isolation.
+5. **Production:** only after explicit approval, deploy additive migrations and release through a controlled change plan.
+
+## Required acceptance tests
+- Student A cannot read Student B's private profile or membership.
+- A member of Cohort A cannot read Cohort B's restricted academic data.
+- An unverified alumni request grants no alumni privileges.
+- Only an authorised administrator can approve requests or assign admin roles.
+- Evidence objects are private; only requester and authorised reviewers can access them.
+- Every approval/rejection and privileged membership change is auditable.
+- Existing EPGP-18 login, schedule, attendance, tasks, notifications, and records remain unchanged during the pilot.
+
+## Free development route
+Use GitHub branch commits and local SQL review. No paid Supabase branch, production SQL execution, or production credentials are required to prepare this foundation.
