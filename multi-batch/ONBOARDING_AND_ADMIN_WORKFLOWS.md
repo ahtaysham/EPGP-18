@@ -31,3 +31,7 @@ Never expose personal email, phone, evidence files or reviewer notes in a public
 
 ## Cohort naming
 EPGP-18 is the initial known reference. EPGP-19, EPGP-20 and year-range labels in the preview are illustrative placeholders until confirmed against official programme records.
+
+
+## Alumni verification workflow implementation
+The detailed request lifecycle and RPC contract are documented in `ALUMNI_VERIFICATION_WORKFLOW.md`. The source admin queue supports claiming pending requests, returning in-review requests for correction, and final approval/rejection. These controls require the draft SQL to be reviewed and applied in an isolated staging project before use.
