@@ -12,6 +12,14 @@ Source-only. The private Storage migration and schema are drafts; no project has
 
 The browser never receives the service-role key or raw object path. Required Edge Function secrets: `SUPABASE_URL`, `SUPABASE_ANON_KEY`, and `SUPABASE_SERVICE_ROLE_KEY`. Do not commit secret values.
 
+## Evidence access audit
+
+- Every successful signed-URL issuance is inserted into `epgp_admin_evidence_access_log` by the Edge Function after JWT and platform-admin checks.
+- The function fails closed: if the audit insert fails, it does not return the signed URL.
+- The log stores administrator UUID, verification request UUID, event type, URL lifetime, and timestamp. It does not store object paths, signed URLs, evidence content, or reviewer notes.
+- The authenticated admin console shows the latest evidence-access events alongside the existing reviewer/admin audit trail.
+- `migrations/20261221_multi_batch_evidence_access_audit.sql` is a draft only and has not been executed.
+
 ## Staging tests
 - Unauthenticated requests are denied.
 - Authenticated non-admin receives 403.
