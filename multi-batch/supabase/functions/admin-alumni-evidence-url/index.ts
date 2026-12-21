@@ -29,6 +29,14 @@ Deno.serve(async (req) => {
     if (!request?.evidence_object_path) return new Response(JSON.stringify({error:"No evidence file is attached to this request."}), {status:404,headers:{...corsHeaders,"Content-Type":"application/json"}});
     const {data:signed,error:signError} = await adminDb.storage.from("epgp-alumni-evidence").createSignedUrl(request.evidence_object_path,60,{download:false});
     if (signError || !signed?.signedUrl) throw new Error("Unable to create a short-lived evidence link.");
+    // Fail closed: do not issue a bearer URL unless the access event is durably recorded.
+    const {error:auditError} = await adminDb.from("epgp_admin_evidence_access_log").insert({
+      actor_user_id:userData.user.id,
+      request_id:request.id,
+      event_type:"signed_url_issued",
+      expires_in_seconds:60
+    });
+    if (auditError) throw new Error("Evidence access could not be audited; no link was issued.");
     return new Response(JSON.stringify({signed_url:signed.signedUrl,expires_in:60}), {headers:{...corsHeaders,"Content-Type":"application/json","Cache-Control":"no-store"}});
   } catch (error) {
     const message = error instanceof Error ? error.message : "Evidence access failed.";
