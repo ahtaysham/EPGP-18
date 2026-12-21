@@ -12,7 +12,8 @@
 </head>
 <body><main class="wrap">
 <header class="top"><div><div class="eyebrow">EPGP Planner · Multi-cohort platform</div><h1>Platform administration</h1><div class="desc muted">Authenticated cohort and membership operations. Access is granted only when the signed-in account is an active platform administrator in the database.</div></div><span class="tag">STAGING / ADMIN RPC REQUIRED</span></header>
-<section id="loginPanel" class="card login"><h2>Administrator sign-in</h2><p class="muted small">Sign in using the email OTP configured for your Supabase project. Your account must already be provisioned as an active platform administrator.</p><label class="label" for="email">Email address</label><input id="email" class="field" type="email" autocomplete="email" placeholder="admin@example.com"><div class="row"><button class="btn primary" id="sendOtp">Send one-time code</button></div><div id="otpArea" class="hidden"><label class="label" for="otp">Email verification code</label><input id="otp" class="field" inputmode="numeric" autocomplete="one-time-code" placeholder="Enter code"><button class="btn primary" id="verifyOtp">Verify and continue</button></div><div id="loginMessage" class="notice hidden"></div></section>
+<section id="configPanel" class="card login"><h2>Connect to a development Supabase project</h2><p class="notice">Staging-only safety check: this page rejects the existing production EPGP-18 project. Enter the URL and publishable key for a separate development project. Values stay in this browser tab and are not saved.</p><label class="label" for="projectUrl">Development project URL</label><input id="projectUrl" class="field" type="url" placeholder="https://your-development-project.supabase.co"><label class="label" for="publishableKey">Development publishable key</label><input id="publishableKey" class="field" type="password" autocomplete="off" placeholder="sb_publishable_…"><button class="btn primary" id="connectProject">Connect to development project</button><div id="configMessage" class="notice hidden"></div></section>
+<section id="loginPanel" class="card login hidden"><h2>Administrator sign-in</h2><p class="muted small">Sign in using the email OTP configured for your Supabase project. Your account must already be provisioned as an active platform administrator.</p><label class="label" for="email">Email address</label><input id="email" class="field" type="email" autocomplete="email" placeholder="admin@example.com"><div class="row"><button class="btn primary" id="sendOtp">Send one-time code</button></div><div id="otpArea" class="hidden"><label class="label" for="otp">Email verification code</label><input id="otp" class="field" inputmode="numeric" autocomplete="one-time-code" placeholder="Enter code"><button class="btn primary" id="verifyOtp">Verify and continue</button></div><div id="loginMessage" class="notice hidden"></div></section>
 <section id="app" class="hidden">
 <div class="row" style="justify-content:space-between"><div><strong id="signedInAs"></strong><div class="small">Verified administrator session</div></div><button class="btn" id="signOut">Sign out</button></div>
 <div id="statusMessage" class="notice hidden"></div>
@@ -29,9 +30,8 @@
 <footer class="small" style="margin-top:22px">This interface calls only the multi-batch RPCs and tables described in the development migrations. It does not alter existing EPGP-18 planner data.</footer>
 </main><div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script>
-const SUPABASE_URL="https://wkouqhuxuvifkobtzgak.supabase.co";
-const SUPABASE_PUBLISHABLE_KEY="sb_publishable_wwfhNwec0dW_f7pPHlAthw_tbtfNJZg";
-const db=window.supabase?.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
+let db=null;
+let appStarting=false;
 let session=null,cohorts=[],requests=[],members=[],audit=[];
 const $=id=>document.getElementById(id);
 function notify(message,kind=""){const t=$("toast");t.textContent=message;t.style.display="block";t.style.background=kind==="error"?"#9e241b":"#172338";setTimeout(()=>t.style.display="none",3500)}
