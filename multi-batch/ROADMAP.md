@@ -78,5 +78,5 @@
 - [x] Issue 60-second signed URLs only after authorization and evidence lookup
 - [x] Add View evidence action to admin console without displaying object paths
 - [x] Document deployment requirements and negative staging tests
-- [ ] Add evidence-view audit event and confirm retention requirements
-- [ ] Deploy and validate against private Storage in isolated staging only
+- [x] Add evidence-view audit event migration draft; confirm retention requirements
+- [x] Add admin console evidence-access history view (source only)\n- [ ] Deploy and validate against private Storage in isolated staging only
