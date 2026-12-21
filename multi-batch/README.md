@@ -103,3 +103,10 @@ Use GitHub branch commits and local SQL review. No paid Supabase branch, product
 - `supabase/functions/admin-alumni-evidence-url/index.ts` validates the user JWT and database admin role before issuing a 60-second signed URL from the private bucket.
 - `ADMIN_EVIDENCE_REVIEW.md` documents the access flow and staging tests.
 - Source-only: the function is not deployed, no Supabase project has been changed, and no live evidence is accessible through the current app.
+
+
+## Audited evidence access history
+- `migrations/20261221_multi_batch_evidence_access_audit.sql` adds an admin-readable log for signed evidence-link issuance; it is a draft only.
+- The evidence URL Edge Function records a successful issuance before returning the 60-second signed URL and fails closed if the audit insert fails.
+- The admin console shows the latest evidence access events alongside the existing administrative audit trail.
+- The log records issuance, not proof that a file was opened, downloaded, or read. Retention and staging validation remain open.
