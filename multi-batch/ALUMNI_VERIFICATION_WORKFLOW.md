@@ -43,3 +43,16 @@ Use the private bucket and RLS policy. Admin UI must not expose object paths or 
 - No student-facing submission UI or admin evidence viewer is connected yet.
 - Security-definer function ownership, RLS behavior, audit attribution, and Storage policy behavior require staging tests.
 - The SQL draft must be reviewed for lock ordering, race conditions, and Supabase Storage policy semantics before execution.
+
+
+## Student portal
+Source: `student/alumni-verification.html`.
+- Email OTP sign-in for an Auth account.
+- Cohort selector shows active and completed cohorts only.
+- Applicant submits the request through the server-side RPC; the server generates the object key.
+- File upload uses the private `epgp-alumni-evidence` bucket with `upsert: false`.
+- Applicant can view their own request state and administrator correction note.
+- Applicant can retry a failed initial upload or resubmit a correction file.
+- The portal does not create public URLs or expose another applicant's records.
+
+The source interface is not deployed or connected. Validate OTP redirect settings, bucket MIME behavior, RPC return shapes, Storage RLS, and upload failure recovery in staging before use.
