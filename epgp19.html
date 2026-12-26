@@ -540,7 +540,7 @@ main input,main select{font:inherit;width:100%;box-sizing:border-box;padding:10p
 </section>
 <header class="topbar"><div><div class="eyebrow">IIM Kozhikode · Executive Post Graduate Programme</div><h1>Your Quarter I at a glance</h1></div></header>
 <label for="sec">Your section</label>
-<select id="sec"><option>A</option><option>B</option><option>C</option><option>D</option><option>E</option></select>
+<select id="sec"><option>A</option><option>B</option><option>C</option><option>D</option><option>E</option><option>F</option></select>
 <div data-p="dash"><div class="hero"><span class="tag">✨ YOUR PERSONAL ACADEMIC COMMAND CENTRE</span><h2>Plan smarter. Learn better.</h2><div>Your Quarter I courses, class schedule and calendar in one place.</div></div>
 <div class="stats"><div class="stat"><div class="symbol">📚</div><strong id="n1">0</strong><span>Courses</span></div><div class="stat"><div class="symbol">🗓️</div><strong id="n2">0</strong><span>Classes</span></div><div class="stat"><div class="symbol">⏳</div><strong id="n3">0</strong><span>Still to come</span></div><div class="stat"><div class="symbol">🔔</div><strong id="n4">–</strong><span>Next class</span></div></div></div>
 <div data-p="courses" id="courses"></div>
@@ -551,7 +551,7 @@ main input,main select{font:inherit;width:100%;box-sizing:border-box;padding:10p
 <div data-p="events" class="panel"><h3>✅ My tasks</h3><p>Only you can see your tasks.</p><form data-k="task"><input name="title" required minlength="2" maxlength="150" placeholder="Title" aria-label="Title"><input name="due" type="date" required aria-label="Date"><button class="btn">Save</button></form><div id="x_task"></div></div>
 <div data-p="hub" class="panel"><h3>📚 Learning Hub</h3><p>Share slides, notes and cases with the batch, grouped by course. Upload only material you may share.</p><form data-k="material"><input name="title" required minlength="2" maxlength="150" placeholder="Title" aria-label="Title"><input name="course" list="cl" maxlength="120" placeholder="Course" aria-label="Course"><datalist id="cl"></datalist><input name="file" type="file" aria-label="File (up to 20 MB)"><input name="link" type="url" placeholder="or a link (https://)" aria-label="Link"><button class="btn">Save</button></form><div id="x_material"></div></div>
 <div data-p="dir" class="panel"><h3>👥 EPGP-19 Cohort Directory</h3><p>Get to know your batch. Your details are visible to EPGP-19 and the administrator.</p>
-<details><summary>My profile</summary><form id="pf"><input name="full_name" placeholder="Full name" aria-label="Full name" required minlength=2><input name="roll_number" placeholder="Roll number" aria-label="Roll number"><input name="section" placeholder="Section (A to E)" aria-label="Section (A to E)"><input name="city" placeholder="City" aria-label="City"><input name="centre" placeholder="Centre" aria-label="Centre"><input name="designation" placeholder="Designation" aria-label="Designation"><input name="company" placeholder="Company" aria-label="Company"><input name="industry" placeholder="Industry" aria-label="Industry"><input name="previous_organisation" placeholder="Previous organisation" aria-label="Previous organisation"><input name="linkedin_url" placeholder="LinkedIn (https://)" aria-label="LinkedIn (https://)"><input name="professional_experience" placeholder="Professional experience" aria-label="Professional experience"><textarea name="professional_bio" rows="3" maxlength="800" placeholder="Professional bio" aria-label="Professional bio"></textarea><button class="btn">Save my profile</button><button class="btn" type="button" id="pdel">Remove my profile</button></form></details>
+<details><summary>My profile</summary><form id="pf"><input name="full_name" placeholder="Full name" aria-label="Full name" required minlength=2><input name="roll_number" placeholder="Roll number" aria-label="Roll number"><input name="section" placeholder="Section (A to F)" aria-label="Section (A to F)"><input name="city" placeholder="City" aria-label="City"><input name="centre" placeholder="Centre" aria-label="Centre"><input name="designation" placeholder="Designation" aria-label="Designation"><input name="company" placeholder="Company" aria-label="Company"><input name="industry" placeholder="Industry" aria-label="Industry"><input name="previous_organisation" placeholder="Previous organisation" aria-label="Previous organisation"><input name="linkedin_url" placeholder="LinkedIn (https://)" aria-label="LinkedIn (https://)"><input name="professional_experience" placeholder="Professional experience" aria-label="Professional experience"><textarea name="professional_bio" rows="3" maxlength="800" placeholder="Professional bio" aria-label="Professional bio"></textarea><button class="btn">Save my profile</button><button class="btn" type="button" id="pdel">Remove my profile</button></form></details>
 <input id="dq" type="search" placeholder="Search name, city, company, industry" aria-label="Search directory">
 <div id="people"></div></div>
 <div data-p="att" class="panel"><h3>📋 My class attendance</h3><p>Mark attendance for completed sessions in your section. Saved on this device only.</p>
@@ -728,7 +728,7 @@ $('pf').onsubmit=async e=>{
   for(const i of $('pf').querySelectorAll('[name]'))row[i.name]=i.value.trim()||null;
   if(row.section)row.section=row.section.toUpperCase();
   const {error}=await db.from('epgp19_profiles').upsert(row);
-  if(error)return say('Not saved. Section must be A to E and LinkedIn must start with https://');
+  if(error)return say('Not saved. Section must be A to F and LinkedIn must start with https://');
   await loadPeople();say('Profile saved.');
 };
 $('pdel').onclick=async()=>{const {error}=await db.from('epgp19_profiles').delete().eq('id',me);if(error)return say('Not removed. Try again.');await loadPeople();say('Profile removed.');};
@@ -765,7 +765,7 @@ function parse(grid){
   for(const r of grid.slice(h+1)){
     const serial=r[col('Date')], course=String(r[col('Course Name')]||'').trim(), [a='',b='']=String(r[col('Time')]||'').split(/\s+to\s+/i);
     const section=String(r[col('Sec')]||'').trim().toUpperCase(), start=clock(a), end=clock(b);
-    if(typeof serial!=='number'||!course||/^buffer$/i.test(course)||!start||!end||!/^[A-E]$/.test(section))continue;
+    if(typeof serial!=='number'||!course||/^buffer$/i.test(course)||!start||!end||!/^[A-F]$/.test(section))continue;
     const class_date=new Date(Math.round((serial-25569)*864e5)).toISOString().slice(0,10);
     out.set([section,course,class_date,start].join('|'),{section,course,class_date,start_time:start,end_time:end,faculty:String(r[col('Faculty Name')]||'').trim(),imported:true});
   }
