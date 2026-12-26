@@ -97,7 +97,7 @@ function form(row){
     const v=row?.[k];
     if(type==='checkbox')i.checked=!!v;else i.value=type==='json'?JSON.stringify(v??null):v??'';
     if(!row&&k==='kind')i.placeholder='Event, Job, Mentoring, GiveBack or Learning';
-    if(!row&&k==='section')i.placeholder='A, B, C, D or E';
+    if(!row&&k==='section')i.placeholder='A, B, C, D, E or F';
     if(!row&&isJson())i.placeholder='e.g. '+String(rows[0]?.[k]??'');
     inputs[k]={i,type};l.append(k.replace('_',' '),i);f.append(l);
   }
