@@ -26,17 +26,18 @@ button{background:#0d1b3a}
 .tiles button[aria-pressed=true]{background:#f4c35a;color:#0b1733}
 .tiles button[aria-pressed=true] b{color:#0b1733}
 .tiles small{display:block}
+a{color:#0d1b3a}h2{font-family:Georgia,serif;margin:8px 0}.tiles a{display:flex;align-items:center;justify-content:center;text-align:center;min-height:72px;padding:8px;border-radius:8px;background:#0b1733;border:1px solid #f4c35a;color:#f4c35a;text-decoration:none;font-weight:700}.tiles a[aria-current=page]{background:#f4c35a;color:#0b1733}
 </style></head><body>
 <header class="hero"><div class="wrap">
 <div><b>Indian Institute of Management Kozhikode</b><br><small>EPGP community network</small></div>
 <h1>EPGP <span>Alumni Portal</span></h1>
 <div>Connect | Collaborate | Learn | Give Back</div>
 <p>A platform for the IIM Kozhikode EPGP community to stay connected, explore opportunities and create impact together.</p>
-<a class="cta gold" id="join" href="#m">Join the Alumni Network</a><a class="cta" href="#tiles">Explore Benefits</a>
+<a class="cta gold" id="join" href="#login">Join the Alumni Network</a><a class="cta" href="#tiles">Explore Benefits</a>
 </div></header>
-<nav class="tiles" id="tiles" aria-label="Alumni sections"><button type="button" data-k="" aria-pressed="false"><b>Alumni Directory</b><small>Coming soon</small></button><button type="button" data-k="Event" aria-pressed="false"><b>Reunions & Events</b></button><button type="button" data-k="Job" aria-pressed="false"><b>Career & Opportunities</b></button><button type="button" data-k="Mentoring" aria-pressed="false"><b>Mentoring & Peer Support</b></button><button type="button" data-k="" aria-pressed="false"><b>Give Back</b><small>Coming soon</small></button><button type="button" data-k="" aria-pressed="false"><b>Lifelong Learning</b><small>Coming soon</small></button></nav>
-
+<nav class="tiles" id="tiles" aria-label="Alumni sections"></nav>
 <main>
+<h2 id="h"></h2><p id="about"></p>
 <p id="m" role="status"></p>
 <form id="login" hidden>
 <input id="email" type="email" required placeholder="Your email" aria-label="Email">
@@ -51,11 +52,20 @@ button{background:#0d1b3a}
 <button>Request approval</button>
 </form>
 <section id="admin"></section>
+<form id="list" hidden>
+<p>Join the directory. Students and approved alumni will see these details.</p>
+<input id="city" maxlength="80" placeholder="City" aria-label="City">
+<input id="industry" maxlength="80" placeholder="Industry" aria-label="Industry">
+<input id="expertise" maxlength="200" placeholder="Can help with" aria-label="Can help with">
+<button>Add my listing</button>
+</form>
+<input id="q" type="search" placeholder="Search name, company, city, industry" aria-label="Search directory" hidden>
 <form id="post" hidden>
-<select id="kind" aria-label="Type"><option>Mentoring</option><option>Job</option><option>Event</option></select>
-<input id="title" required minlength="3" maxlength="120" placeholder="Title" aria-label="Title">
-<textarea id="details" required maxlength="2000" rows="3" placeholder="Details" aria-label="Details"></textarea>
-<input id="date" type="date" aria-label="Event date (optional)">
+<input id="title" required minlength="3" maxlength="120" aria-label="Title">
+<textarea id="details" required maxlength="2000" rows="4" aria-label="Details"></textarea>
+<input id="place" maxlength="120" aria-label="Location">
+<input id="url" type="url" placeholder="Link (https://)" aria-label="Link">
+<label id="dl">Date<input id="date" type="date"></label>
 <button>Publish</button>
 </form>
 <section id="feed"></section>
@@ -66,82 +76,103 @@ button{background:#0d1b3a}
 <script>
 const db=supabase.createClient('https://wkouqhuxuvifkobtzgak.supabase.co','sb_publishable_wwfhNwec0dW_f7pPHlAthw_tbtfNJZg');
 const $=id=>document.getElementById(id), say=t=>$('m').textContent=t;
-let user, me, sent=false, kind='';
-function show(){document.querySelectorAll('#feed article').forEach(a=>a.hidden=!!kind&&a.dataset.kind!==kind);}
-$('tiles').onclick=e=>{
-  const b=e.target.closest('button'); if(!b)return;
-  if(!b.dataset.k)return say(b.querySelector('b').textContent+' is coming soon.'),$('m').scrollIntoView();
-  kind=kind===b.dataset.k?'':b.dataset.k;
-  $('tiles').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',!!kind&&x.dataset.k===kind));
-  show();
-  if(!user)say('Log in or join to see '+b.querySelector('b').textContent+'.');
-  $('m').scrollIntoView();
-};
+// key: [name, about, post kind, title hint, details hint, place hint, response button]
+const P={
+directory:['Alumni Directory','Find alumni by company, city, industry or expertise. Listing is optional.'],
+events:['Reunions & Events','Reunions, talks and webinars. Check the date and venue, then RSVP.','Event','Event name','Agenda, speakers, who can attend','Venue or online','RSVP'],
+careers:['Career & Opportunities','Job openings and referrals shared by alumni.','Job','Role and company','Experience needed, how to apply, referral terms','Job location','I’m interested'],
+mentoring:['Mentoring & Peer Support','Ask an alumnus for guidance on careers, role changes or coursework.','Mentoring','What you can help with','Your experience, time available, preferred format','City or online','Request mentoring'],
+giveback:['Give Back','Volunteering, guest sessions and alumni initiatives. This page collects interest, not money.','GiveBack','Initiative name','Goal and the help needed','City or online','Volunteer'],
+learning:['Lifelong Learning','Reading lists, courses and interview or transition experiences.','Learning','Resource title','What it covers and who it helps','Source','Save my interest']};
+let user, me, isAdmin=false, sent=false, data={posts:[],res:[],dir:[],prof:[]};
+const page=()=>P[location.hash.slice(1)]?location.hash.slice(1):'';
 function el(tag,text,parent){const n=document.createElement(tag);n.textContent=text;parent.append(n);return n;}
-function act(text,parent,fn){el('button',text,parent).onclick=async()=>{const {error}=await fn();if(error)say('That did not save. Try again.');else load();};}
+async function save(q){const {error}=await q;if(error){say(error.code==='23505'?'You have already added this.':'That did not save. Check the fields; links start with https://');return false;}await load();return true;}
+function act(text,parent,fn){el('button',text,parent).onclick=()=>save(fn());}
+function link(url,parent){if(!url?.startsWith('https://'))return;const a=el('a','Open link',el('div','',parent));a.href=url;a.target='_blank';a.rel='noopener';}
 
+function draw(){
+  const k=page(), c=P[k], student=!!user&&/^eil2[56].*@iimk\.ac\.in$/i.test(user.email), member=student||!!me?.approved;
+  $('h').textContent=c?c[0]:'Welcome';
+  $('about').textContent=c?c[1]:'Choose a section above.';
+  $('tiles').querySelectorAll('a').forEach(a=>a.toggleAttribute('aria-current',false));
+  $('tiles').querySelector(`[href="#${k}"]`)?.setAttribute('aria-current','page');
+  $('login').hidden=!!user;$('join').hidden=!!user;$('out').hidden=!user;
+  $('profile').hidden=!user||student||!!me;
+  say(!user?'Sign up or log in to continue.':member?'':me?'Waiting for admin approval.':'Tell us about yourself.');
+  const canPost=!!c?.[2]&&(!!me?.approved||isAdmin);
+  $('post').hidden=!canPost;
+  if(canPost){$('title').placeholder=c[3];$('details').placeholder=c[4];$('place').placeholder=c[5];$('dl').hidden=k!=='events';$('date').required=k==='events';}
+  $('list').hidden=!(k==='directory'&&me?.approved&&!data.dir.some(d=>d.id===user.id));
+  $('q').hidden=!(k==='directory'&&member);
+  $('admin').replaceChildren();
+  if(isAdmin&&!k)data.prof.filter(x=>!x.approved).forEach(x=>{
+    const a=el('article',`Approval request: ${x.name}, batch ${x.batch_year}\n${x.email}\n${x.company||''}\n${x.linkedin||''}`,$('admin'));
+    act('Approve',a,()=>db.from('alumni_profiles').update({approved:true}).eq('id',x.id));
+  });
+  const f=$('feed');f.replaceChildren();
+  if(!c||!member)return;
+  if(k==='directory'){
+    const q=$('q').value.toLowerCase();
+    const rows=data.dir.filter(d=>[d.name,d.company,d.city,d.industry,d.expertise].join(' ').toLowerCase().includes(q));
+    if(!rows.length)el('p','No listings found.',f);
+    rows.forEach(d=>{
+      const a=el('article',[`${d.name}, batch ${d.batch_year}`,d.company,d.city,d.industry,d.expertise&&'Can help with: '+d.expertise].filter(Boolean).join('\n'),f);
+      link(d.linkedin,a);
+      if(d.id===user.id||isAdmin)act('Remove listing',a,()=>db.from('alumni_directory').delete().eq('id',d.id));
+    });
+    return;
+  }
+  const rows=data.posts.filter(p=>p.kind===c[2]);
+  if(!rows.length)el('p','Nothing posted yet.',f);
+  rows.forEach(p=>{
+    const a=el('article',[p.title,p.details,p.location,p.event_date&&'Date: '+p.event_date,'Posted by '+p.author_name].filter(Boolean).join('\n'),f);
+    link(p.link,a);
+    const r=data.res.filter(x=>x.post_id===p.id);
+    if(p.author===user.id)el('div','Responses: '+(r.map(x=>x.email).join(', ')||'none yet'),a);
+    else if(r.some(x=>x.user_id===user.id))el('div','Your response was sent.',a);
+    else act(c[6]+' (shares your email)',a,()=>db.from('alumni_responses').insert({post_id:p.id,email:user.email}));
+    if(p.author===user.id||isAdmin)act('Delete post',a,()=>db.from('alumni_posts').delete().eq('id',p.id));
+  });
+}
+async function load(){
+  user=(await db.auth.getSession()).data.session?.user;
+  if(user){
+    const r=await Promise.all([
+      db.from('alumni_profiles').select('*'),
+      db.from('alumni_posts').select('*').order('created_at',{ascending:false}),
+      db.from('alumni_responses').select('*'),
+      db.from('alumni_directory').select('*').order('name'),
+      db.from('app_admins').select('user_id').eq('user_id',user.id)]);
+    if(r[0].error||r[1].error)return say('Could not load. Reload to try again.');
+    data={prof:r[0].data,posts:r[1].data,res:r[2].data||[],dir:r[3].data||[]};
+    me=data.prof.find(x=>x.id===user.id);
+    isAdmin=!!r[4].data?.length;
+  }
+  draw();
+}
+for(const [k,v] of [['',['Home']],...Object.entries(P)])el('a',v[0],$('tiles')).href='#'+k;
+onhashchange=()=>{draw();$('h').scrollIntoView();};
+$('q').oninput=draw;
 $('login').onsubmit=async e=>{
   e.preventDefault();
-  const email=$('email').value.trim().toLowerCase();
+  const email=$('email').value.trim().toLowerCase(), b=$('login').querySelector('button');
   if(!sent){
     const {error}=await db.auth.signInWithOtp({email});
     if(error)return say(error.message);
-    sent=true;$('code').hidden=false;e.submitter.textContent='Verify code';return say('Check your inbox for the code.');
+    sent=true;$('code').hidden=false;b.textContent='Verify code';return say('Check your inbox for the code.');
   }
   const {error}=await db.auth.verifyOtp({email,token:$('code').value.trim(),type:'email'});
   if(error)return say('That code did not work.');
   load();
 };
-$('profile').onsubmit=async e=>{
-  e.preventDefault();
-  const {error}=await db.from('alumni_profiles').insert({email:user.email,name:$('name').value.trim(),batch_year:+$('year').value,company:$('company').value.trim(),linkedin:$('linkedin').value.trim()||null});
-  if(error)return say('Not saved. Check the fields; the LinkedIn link must start with https://');
-  load();
-};
+const v=id=>$(id).value.trim()||null;
+$('profile').onsubmit=e=>{e.preventDefault();save(db.from('alumni_profiles').insert({email:user.email,name:v('name'),batch_year:+$('year').value,company:v('company'),linkedin:v('linkedin')}));};
+$('list').onsubmit=e=>{e.preventDefault();save(db.from('alumni_directory').insert({name:me.name,batch_year:me.batch_year,company:me.company,linkedin:me.linkedin,city:v('city'),industry:v('industry'),expertise:v('expertise')}));};
 $('post').onsubmit=async e=>{
   e.preventDefault();
-  const {error}=await db.from('alumni_posts').insert({kind:$('kind').value,title:$('title').value.trim(),details:$('details').value.trim(),event_date:$('date').value||null,author_name:me.name});
-  if(error)return say('Not published. Try again.');
-  $('post').reset();load();
+  if(await save(db.from('alumni_posts').insert({kind:P[page()][2],title:v('title'),details:v('details'),location:v('place'),link:v('url'),event_date:page()==='events'?v('date'):null,author_name:me?.approved?me.name:'Admin'})))$('post').reset();
 };
 $('out').onclick=async()=>{await db.auth.signOut();localStorage.removeItem('epgp-member');localStorage.removeItem('epgp18-data');location.reload();};
-
-async function load(){
-  const {data:{session}}=await db.auth.getSession();
-  user=session?.user;
-  $('login').hidden=!!user;$('join').hidden=!!user;$('out').hidden=!user;
-  if(!user)return say('Sign up or log in with your email.');
-  const student=/^eil2[56].*@iimk\.ac\.in$/i.test(user.email);
-  const [p,posts,res,adm]=await Promise.all([
-    db.from('alumni_profiles').select('*'),
-    db.from('alumni_posts').select('*').order('created_at',{ascending:false}),
-    db.from('alumni_responses').select('*'),
-    db.from('app_admins').select('user_id').eq('user_id',user.id)]);
-  if(p.error||posts.error)return say('Could not load. Reload to try again.');
-  me=p.data.find(x=>x.id===user.id);
-  const isAdmin=!!adm.data?.length;
-  $('profile').hidden=student||!!me;
-  $('post').hidden=!me?.approved;
-  say(student?'':!me?'Tell us about yourself.':me.approved?'':'Waiting for admin approval.');
-  $('admin').replaceChildren();
-  if(isAdmin)p.data.filter(x=>!x.approved).forEach(x=>{
-    const a=el('article',`Approval request: ${x.name}, batch ${x.batch_year}\n${x.email}\n${x.company||''}\n${x.linkedin||''}`,$('admin'));
-    act('Approve',a,()=>db.from('alumni_profiles').update({approved:true}).eq('id',x.id));
-  });
-  $('feed').replaceChildren();
-  if(!student&&!me?.approved)return;
-  if(!posts.data.length)el('p','No posts yet.',$('feed'));
-  posts.data.forEach(s=>{
-    const a=el('article',`${s.kind}: ${s.title}\n${s.details}\n${s.event_date?'Date: '+s.event_date+'\n':''}Posted by ${s.author_name}`,$('feed'));
-    a.dataset.kind=s.kind;
-    const replies=(res.data||[]).filter(r=>r.post_id===s.id);
-    if(s.author===user.id){
-      el('div','Responses: '+(replies.map(r=>r.email).join(', ')||'none yet'),a);
-    }else if(replies.some(r=>r.user_id===user.id))el('div','Your response was sent.',a);
-    else act({Mentoring:'Request mentoring',Job:'I’m interested',Event:'RSVP'}[s.kind]+' (shares your email)',a,()=>db.from('alumni_responses').insert({post_id:s.id,email:user.email}));
-    if(s.author===user.id||isAdmin)act('Delete post',a,()=>db.from('alumni_posts').delete().eq('id',s.id));
-  });
-  show();
-}
 load();
 </script></body></html>
