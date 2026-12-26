@@ -2,63 +2,138 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<title>EPGP-19 Schedule | IIMK</title>
+<title>EPGP-19 Schedule and Calendar</title>
 <style>
 body{margin:0;font-family:system-ui,sans-serif;background:#f3f7f5;color:#17251f}
 header{background:#15523b;color:#fff;padding:16px;border-bottom:5px solid #c9a227}
-h1{font:700 1.4rem Georgia,serif;margin:0}
-main{max-width:560px;margin:auto;padding:16px}
-label{display:block;font-weight:600;font-size:.85rem;margin-top:10px}
-input,button{font:inherit;padding:10px;border-radius:8px;border:1px solid #9bb0a6;box-sizing:border-box}
-input{width:100%}
-button{background:#15523b;color:#fff;cursor:pointer;margin-top:12px}
-li{background:#fff;border-radius:10px;padding:12px;margin:8px 0;list-style:none}
-ul{padding:0}
+h1{font:700 1.35rem Georgia,serif;margin:0}
+main{max-width:640px;margin:auto;padding:12px}
+input,select,button{font:inherit;box-sizing:border-box;padding:10px;border-radius:8px;border:1px solid #9bb0a6;margin:4px 0}
+form input,form button,#sec{width:100%}
+button{background:#15523b;color:#fff;cursor:pointer}
+article{background:#fff;border-radius:10px;padding:12px;margin:8px 0}
+.bar{display:flex;gap:6px;align-items:center;justify-content:space-between}
+#grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;text-align:center}
+#grid button{margin:0;padding:10px 0;background:#fff;color:#17251f}
+#grid .has{background:#15523b;color:#fff;font-weight:700}
+#grid [aria-pressed=true]{outline:3px solid #c9a227}
+[hidden]{display:none!important}
 </style></head><body>
-<header><h1>EPGP-19 class schedule</h1><div>Added by the batch, for the batch</div></header>
+<header><h1>EPGP-19 Quarter I</h1><div>Schedule and calendar</div></header>
 <main>
-<form id="f">
-<label for="c">Course</label><input id="c" required maxlength="120">
-<label for="d">Date</label><input id="d" type="date" required>
-<label for="s">Starts</label><input id="s" type="time" required>
-<label for="e">Ends</label><input id="e" type="time" required>
-<button>Add class</button>
-</form>
+<label for="sec">Your section</label>
+<select id="sec"><option>A</option><option>B</option><option>C</option><option>D</option><option>E</option></select>
+<div class="bar"><button id="prev" aria-label="Previous month">‹</button><b id="month"></b><button id="next" aria-label="Next month">›</button></div>
+<div id="grid"></div>
+<div class="bar"><b id="title"></b><button id="up">Upcoming</button></div>
 <p id="m" role="status">Loading…</p>
-<ul id="l"></ul>
+<section id="list"></section>
+<button id="ics">Add to my phone calendar</button>
+<details><summary>Add a class</summary><form id="f">
+<input id="c" required maxlength="120" placeholder="Course" aria-label="Course">
+<input id="fac" maxlength="120" placeholder="Faculty" aria-label="Faculty">
+<input id="d" type="date" required aria-label="Date">
+<input id="s" type="time" required aria-label="Start time">
+<input id="e" type="time" required aria-label="End time">
+<button>Add to my section</button></form></details>
+<details id="admin" hidden><summary>Admin: import schedule files</summary>
+<p>Choose the section Excel files. Each replaces that section’s imported classes.</p>
+<input id="files" type="file" accept=".xlsx" multiple></details>
 <p><a href="alumni.html">Alumni network</a></p>
 <button id="out">Sign out</button>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script>
-const db = supabase.createClient('https://wkouqhuxuvifkobtzgak.supabase.co','sb_publishable_wwfhNwec0dW_f7pPHlAthw_tbtfNJZg');
-const $ = id => document.getElementById(id);
-let me;
-async function load(){
-  const {data,error} = await db.from('epgp19_schedule').select('*').order('class_date').order('start_time');
-  if(error){ $('m').textContent='Could not load the schedule. Reload to try again.'; return; }
-  $('m').textContent = data.length ? '' : 'No classes yet. Add the first one above.';
-  $('l').replaceChildren(...data.map(r=>{
-    const li=document.createElement('li');
-    li.textContent=`${new Date(r.class_date+'T00:00').toDateString()}, ${r.start_time.slice(0,5)} to ${r.end_time.slice(0,5)}: ${r.course} `;
-    if(r.added_by===me){
-      const b=document.createElement('button');
-      b.textContent='Delete';
-      b.onclick=async()=>{ await db.from('epgp19_schedule').delete().eq('id',r.id); load(); };
-      li.append(b);
+const db=supabase.createClient('https://wkouqhuxuvifkobtzgak.supabase.co','sb_publishable_wwfhNwec0dW_f7pPHlAthw_tbtfNJZg');
+const $=id=>document.getElementById(id), say=t=>$('m').textContent=t;
+const pad=n=>String(n).padStart(2,'0'), iso=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const nice=s=>new Date(s+'T00:00').toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'});
+let me, rows=[], day='', view=new Date(); view.setDate(1);
+try{$('sec').value=localStorage.getItem('epgp19-sec')||'A';}catch{}
+const mine=()=>rows.filter(r=>r.section===$('sec').value);
+
+function draw(){
+  const list=mine(), y=view.getFullYear(), mo=view.getMonth();
+  $('month').textContent=view.toLocaleDateString('en-IN',{month:'long',year:'numeric'});
+  const cells=['Su','Mo','Tu','We','Th','Fr','Sa'].map(t=>Object.assign(document.createElement('b'),{textContent:t}));
+  for(let i=0;i<view.getDay();i++)cells.push(document.createElement('span'));
+  for(let n=1;n<=new Date(y,mo+1,0).getDate();n++){
+    const k=iso(new Date(y,mo,n)), count=list.filter(r=>r.class_date===k).length;
+    const b=Object.assign(document.createElement('button'),{textContent:n,className:count?'has':'',onclick:()=>{day=k;draw();}});
+    b.setAttribute('aria-label',`${nice(k)}, ${count} classes`);b.setAttribute('aria-pressed',k===day);
+    cells.push(b);
+  }
+  $('grid').replaceChildren(...cells);
+  const show=list.filter(r=>day?r.class_date===day:r.class_date>=iso(new Date()));
+  $('title').textContent=day?nice(day):'Upcoming classes';
+  say(show.length?'':list.length?'No classes.':'No schedule for this section yet.');
+  $('list').replaceChildren(...show.map(r=>{
+    const a=document.createElement('article');
+    a.append(Object.assign(document.createElement('b'),{textContent:r.course}));
+    a.append(Object.assign(document.createElement('div'),{textContent:`${nice(r.class_date)}, ${r.start_time.slice(0,5)} to ${r.end_time.slice(0,5)}${r.faculty?' · '+r.faculty:''}`}));
+    if(r.added_by===me&&!r.imported){
+      const b=Object.assign(document.createElement('button'),{textContent:'Delete',onclick:async()=>{await db.from('epgp19_schedule').delete().eq('id',r.id);load();}});
+      a.append(b);
     }
-    return li;
+    return a;
   }));
 }
+async function load(){
+  const {data,error}=await db.from('epgp19_schedule').select('*').order('class_date').order('start_time');
+  if(error)return say('Could not load. Reload to try again.');
+  rows=data;draw();
+}
+$('sec').onchange=()=>{try{localStorage.setItem('epgp19-sec',$('sec').value);}catch{}draw();};
+$('prev').onclick=()=>{view.setMonth(view.getMonth()-1);draw();};
+$('next').onclick=()=>{view.setMonth(view.getMonth()+1);draw();};
+$('up').onclick=()=>{day='';draw();};
+$('ics').onclick=()=>{
+  const list=mine(); if(!list.length)return say('Nothing to add yet.');
+  const t=(d,h)=>new Date(`${d}T${h.slice(0,5)}:00+05:30`).toISOString().replace(/[-:]|\.\d{3}/g,'');
+  const esc=s=>String(s||'').replace(/[\\;,]/g,'\\$&').replace(/\n/g,' ');
+  const text=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//EPGP19//EN',...list.flatMap(r=>['BEGIN:VEVENT',`UID:epgp19-${r.section}-${r.id}`,`DTSTAMP:${new Date().toISOString().replace(/[-:]|\.\d{3}/g,'')}`,`DTSTART:${t(r.class_date,r.start_time)}`,`DTEND:${t(r.class_date,r.end_time)}`,`SUMMARY:${esc(r.course)}`,`DESCRIPTION:${esc(r.faculty)}`,'END:VEVENT']),'END:VCALENDAR'].join('\r\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'text/calendar'}));a.download=`EPGP19-Section-${$('sec').value}.ics`;a.click();
+};
 $('f').onsubmit=async ev=>{
   ev.preventDefault();
-  const {error}=await db.from('epgp19_schedule').insert({course:$('c').value.trim(),class_date:$('d').value,start_time:$('s').value,end_time:$('e').value});
-  if(error){ $('m').textContent = error.code==='23505' ? 'That class is already listed.' : 'Not saved. Check that the end time is after the start.'; return; }
-  $('f').reset(); load();
+  const {error}=await db.from('epgp19_schedule').insert({section:$('sec').value,course:$('c').value.trim(),faculty:$('fac').value.trim(),class_date:$('d').value,start_time:$('s').value,end_time:$('e').value});
+  if(error)return say(error.code==='23505'?'That class is already listed.':'Not saved. Check the times.');
+  $('f').reset();load();
 };
-$('out').onclick=async()=>{ await db.auth.signOut(); localStorage.removeItem('epgp-member'); location.href='./'; };
-db.auth.getSession().then(({data})=>{
-  if(!data.session) return location.replace('./');
-  me=data.session.user.id; load();
+// Spreadsheet rows: header row holds "Sec", "Course Name", "Date", "Time", "Faculty Name"
+function parse(grid){
+  const h=grid.findIndex(r=>r.includes('Course Name')&&r.includes('Date'));
+  if(h<0)return [];
+  const col=n=>grid[h].indexOf(n), out=new Map();
+  const clock=s=>{const m=s.trim().match(/^(\d{1,2}):(\d{2})\s*([AP]M)$/i);return m?`${pad(m[1]%12+(/pm/i.test(m[3])?12:0))}:${m[2]}`:'';};
+  for(const r of grid.slice(h+1)){
+    const serial=r[col('Date')], course=String(r[col('Course Name')]||'').trim(), [a='',b='']=String(r[col('Time')]||'').split(/\s+to\s+/i);
+    const section=String(r[col('Sec')]||'').trim().toUpperCase(), start=clock(a), end=clock(b);
+    if(typeof serial!=='number'||!course||/^buffer$/i.test(course)||!start||!end||!/^[A-E]$/.test(section))continue;
+    const class_date=new Date(Math.round((serial-25569)*864e5)).toISOString().slice(0,10);
+    out.set([section,course,class_date,start].join('|'),{section,course,class_date,start_time:start,end_time:end,faculty:String(r[col('Faculty Name')]||'').trim(),imported:true});
+  }
+  return [...out.values()];
+}
+$('files').onchange=async()=>{
+  const done=[];
+  for(const file of $('files').files){
+    const wb=XLSX.read(await file.arrayBuffer()), list=parse(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:''}));
+    if(!list.length){done.push(file.name+': no classes found');continue;}
+    const section=list[0].section;
+    let {error}=await db.from('epgp19_schedule').delete().eq('section',section).eq('imported',true);
+    if(!error)({error}=await db.from('epgp19_schedule').insert(list));
+    done.push(error?`Section ${section}: failed, try again`:`Section ${section}: ${list.length} classes`);
+  }
+  await load();say(done.join('. '));$('files').value='';
+};
+$('out').onclick=async()=>{await db.auth.signOut();localStorage.removeItem('epgp-member');location.href='./';};
+db.auth.getSession().then(async({data})=>{
+  if(!data.session)return location.replace('./');
+  me=data.session.user.id;
+  const a=await db.from('app_admins').select('user_id').eq('user_id',me);
+  $('admin').hidden=!a.data?.length;
+  load();
 });
 </script></body></html>
