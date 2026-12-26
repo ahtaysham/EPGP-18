@@ -84,6 +84,7 @@ careers:['Career & Opportunities','Job openings and referrals shared by alumni.'
 mentoring:['Mentoring & Peer Support','Ask an alumnus for guidance on careers, role changes or coursework.','Mentoring','What you can help with','Your experience, time available, preferred format','City or online','Request mentoring'],
 giveback:['Give Back','Volunteering, guest sessions and alumni initiatives. This page collects interest, not money.','GiveBack','Initiative name','Goal and the help needed','City or online','Volunteer'],
 learning:['Lifelong Learning','Reading lists, courses and interview or transition experiences.','Learning','Resource title','What it covers and who it helps','Source','Save my interest']};
+const as=new URLSearchParams(location.search).get('as');
 let user, me, isAdmin=false, sent=false, data={posts:[],res:[],dir:[],prof:[]};
 const page=()=>P[location.hash.slice(1)]?location.hash.slice(1):'';
 function el(tag,text,parent){const n=document.createElement(tag);n.textContent=text;parent.append(n);return n;}
@@ -92,7 +93,7 @@ function act(text,parent,fn){el('button',text,parent).onclick=()=>save(fn());}
 function link(url,parent){if(!url?.startsWith('https://'))return;const a=el('a','Open link',el('div','',parent));a.href=url;a.target='_blank';a.rel='noopener';}
 
 function draw(){
-  const k=page(), c=P[k], student=!!user&&/^eil2[56].*@iimk\.ac\.in$/i.test(user.email), member=student||!!me?.approved;
+  const k=page(), c=P[k], student=(!as||as==='student')&&!!user&&/^eil2[56].*@iimk\.ac\.in$/i.test(user.email), member=student||!!me?.approved;
   $('h').textContent=c?c[0]:'Welcome';
   $('about').textContent=c?c[1]:'Choose a section above.';
   $('tiles').querySelectorAll('a').forEach(a=>a.toggleAttribute('aria-current',false));
@@ -148,6 +149,7 @@ async function load(){
     data={prof:r[0].data,posts:r[1].data,res:r[2].data||[],dir:r[3].data||[]};
     me=data.prof.find(x=>x.id===user.id);
     isAdmin=!!r[4].data?.length;
+    if(as&&isAdmin){isAdmin=false;me=as==='alumni'?{approved:true,name:'Preview',batch_year:2020}:as==='pending'?{approved:false}:undefined;}
   }
   draw();
 }
@@ -175,4 +177,16 @@ $('post').onsubmit=async e=>{
 };
 $('out').onclick=async()=>{await db.auth.signOut();localStorage.removeItem('epgp-member');localStorage.removeItem('epgp18-data');location.reload();};
 load();
-</script></body></html>
+</script><script>
+// Admin preview: ?as=... shows the user view and blocks changes
+(()=>{
+  if(!new URLSearchParams(location.search).get('as'))return;
+  const b=document.createElement('a');b.href='admin.html';b.textContent='Preview: alumni portal view. Tap to return to Admin';
+  b.style.cssText='position:fixed;left:8px;right:8px;bottom:8px;z-index:99999;background:#d5a84f;color:#101b35;padding:12px;border-radius:12px;text-align:center;font:700 14px system-ui';
+  document.body.append(b);
+  const stop=e=>{e.preventDefault();e.stopImmediatePropagation();alert('Preview only. Nothing was changed.');};
+  addEventListener('submit',stop,true);
+  addEventListener('click',e=>{if(e.target.closest('#feed button,#list button,#courses button'))stop(e);},true);
+})();
+</script>
+</body></html>

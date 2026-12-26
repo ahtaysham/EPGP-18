@@ -115,6 +115,13 @@
     const token = read(Object.keys(localStorage).find(k => /^sb-.+-auth-token$/.test(k)))?.access_token;
     const res = await fetch('https://wkouqhuxuvifkobtzgak.supabase.co/rest/v1/app_admins?select=user_id', { headers: { apikey: 'sb_publishable_wwfhNwec0dW_f7pPHlAthw_tbtfNJZg', Authorization: `Bearer ${token}` } }).catch(() => null);
     if (!res?.ok || !(await res.json()).length) return;
+    if (new URLSearchParams(location.search).has('as')) {
+      const back = document.createElement('a');
+      back.href = 'admin.html';
+      back.textContent = 'EPGP-18 view. Actions here are real. Back to Admin';
+      back.style.cssText = 'position:fixed;left:8px;right:8px;bottom:8px;z-index:99999;background:#d5a84f;color:#101b35;padding:12px;border-radius:12px;text-align:center;font:700 14px system-ui';
+      return document.body.append(back);
+    }
     const link = document.createElement('a');
     link.href = 'admin.html';
     link.textContent = 'Administrator';
