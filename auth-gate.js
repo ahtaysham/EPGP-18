@@ -159,6 +159,16 @@
     chip.textContent = `${batch}: sign out`;
     chip.onclick = signOut;
     document.body.append(chip);
+    const nav = document.querySelector('.sidebar .nav');
+    if (nav && !document.getElementById('dirlink')) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.id = 'dirlink';
+      b.innerHTML = '<span class="ico">🌍</span><span class="navtxt">EPGP Directory</span>';
+      b.setAttribute('aria-label', 'EPGP Directory');
+      b.onclick = () => location.assign('directory.html');
+      nav.append(b);
+    }
     adminLink();
     const link = document.createElement('a');
     link.href = 'alumni.html';

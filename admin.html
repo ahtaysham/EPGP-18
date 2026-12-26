@@ -40,6 +40,7 @@ const SETS={
 e18:{name:'EPGP-18 timetable',add:true},
 e19:{name:'EPGP-19 classes',table:'epgp19_schedule',order:'class_date',add:true,f:['section','course','faculty','class_date:date','start_time:time','end_time:time']},
 c19:{name:'EPGP-19 cohort directory',table:'epgp19_profiles',order:'full_name',f:['full_name','roll_number','section','city','centre','designation','company','industry','previous_organisation','linkedin_url','professional_experience','professional_bio:area']},
+all:{name:'EPGP Directory (all batches)',table:'epgp_directory',order:'full_name',f:['full_name','company','designation','industry','city','help_with','linkedin_url']},
 posts:{name:'Alumni posts',table:'alumni_posts',order:'created_at',add:true,f:['kind','title','details:area','location','link','event_date:date']},
 prof:{name:'Alumni accounts and approvals',table:'alumni_profiles',order:'approved',f:['name','batch_year:number','programme','company','designation','iimk_email','linkedin','approved:checkbox']},
 dir:{name:'Alumni directory',table:'alumni_directory',order:'name',f:['name','batch_year:number','company','city','industry','expertise','linkedin']}};
