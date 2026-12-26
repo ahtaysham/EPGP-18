@@ -111,6 +111,17 @@
     } catch { if (tries < 5) setTimeout(() => sync(tries + 1), 2000); }
   }
 
+  async function adminLink() {
+    const token = read(Object.keys(localStorage).find(k => /^sb-.+-auth-token$/.test(k)))?.access_token;
+    const res = await fetch('https://wkouqhuxuvifkobtzgak.supabase.co/rest/v1/app_admins?select=user_id', { headers: { apikey: 'sb_publishable_wwfhNwec0dW_f7pPHlAthw_tbtfNJZg', Authorization: `Bearer ${token}` } }).catch(() => null);
+    if (!res?.ok || !(await res.json()).length) return;
+    const link = document.createElement('a');
+    link.href = 'admin.html';
+    link.textContent = 'Administrator';
+    link.style.cssText = 'position:fixed;left:12px;bottom:100px;z-index:9999;background:#101b35;color:#fff;border:1px solid #d5a84f;border-radius:20px;padding:8px 14px;font:600 .8rem system-ui';
+    document.body.append(link);
+  }
+
   function enter(m) {
     const batch = batchOf(m.email);
     if (!batch) return location.replace('alumni.html');
@@ -124,6 +135,7 @@
     chip.textContent = `${batch}: sign out`;
     chip.onclick = signOut;
     document.body.append(chip);
+    adminLink();
     const link = document.createElement('a');
     link.href = 'alumni.html';
     link.textContent = 'Alumni network';

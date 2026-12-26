@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>EPGP Administrator</title>
+<style>
+body{margin:0;background:#f4f6fb;color:#17233d;font-family:system-ui,sans-serif}
+header{background:#101b35;color:#fff;padding:18px;border-bottom:4px solid #d5a84f}
+h1{margin:0;font-size:1.3rem}
+main{max-width:640px;margin:auto;padding:12px}
+nav{display:flex;gap:8px;margin-bottom:10px}
+nav a{flex:1;text-align:center;background:#101b35;color:#fff;padding:14px 4px;border-radius:12px;text-decoration:none;font-weight:700}
+input,select,textarea,button{font:inherit;box-sizing:border-box;width:100%;padding:10px;margin:4px 0;border:1px solid #ccd3e0;border-radius:10px}
+input[type=checkbox]{width:auto}
+button{background:#101b35;color:#fff;cursor:pointer}
+button.del{background:#8c2020}
+article{background:#fff;border:1px solid #e7ebf3;border-radius:14px;padding:12px;margin:8px 0;overflow-wrap:anywhere}
+label{display:block;font-size:.8rem;font-weight:700;margin-top:6px}
+[hidden]{display:none!important}
+</style></head><body>
+<header><h1>EPGP Administrator</h1></header>
+<main>
+<p id="m" role="status">Checking access…</p>
+<div id="app" hidden>
+<nav aria-label="Portals"><a href="./">EPGP-18</a><a href="epgp19.html">EPGP-19</a><a href="alumni.html">Alumni</a></nav>
+<label for="what">Manage</label><select id="what"></select>
+<input id="q" type="search" placeholder="Search" aria-label="Search">
+<button id="add">Add new</button>
+<div id="edit"></div>
+<div id="list"></div>
+</div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+const db=supabase.createClient('https://wkouqhuxuvifkobtzgak.supabase.co','sb_publishable_wwfhNwec0dW_f7pPHlAthw_tbtfNJZg');
+const $=id=>document.getElementById(id), say=t=>$('m').textContent=t;
+const SETS={
+e18:{name:'EPGP-18 timetable',add:true},
+e19:{name:'EPGP-19 classes',table:'epgp19_schedule',order:'class_date',add:true,f:['section','course','faculty','class_date:date','start_time:time','end_time:time']},
+posts:{name:'Alumni posts',table:'alumni_posts',order:'created_at',add:true,f:['kind','title','details:area','location','link','event_date:date']},
+prof:{name:'Alumni accounts and approvals',table:'alumni_profiles',order:'approved',f:['name','batch_year:number','company','linkedin','approved:checkbox']},
+dir:{name:'Alumni directory',table:'alumni_directory',order:'name',f:['name','batch_year:number','company','city','industry','expertise','linkedin']}};
+let rows=[];
+const cur=()=>SETS[$('what').value], isJson=()=>$('what').value==='e18';
+async function load(){
+  $('edit').replaceChildren();say('Loading…');
+  const s=cur();
+  const r=isJson()?await db.from('epgp18_private').select('data').eq('key','schedule').single():await db.from(s.table).select('*').order(s.order);
+  if(r.error){rows=[];draw();return say('Could not load. Reload to try again.');}
+  rows=isJson()?r.data.data:r.data;
+  say('');draw();
+}
+function draw(){
+  $('add').hidden=!cur().add;
+  const q=$('q').value.toLowerCase(), found=rows.filter(r=>Object.values(r).join(' ').toLowerCase().includes(q));
+  $('list').replaceChildren(...found.slice(0,50).map(r=>{
+    const a=document.createElement('article');
+    const text=Object.entries(r).filter(([k,v])=>v!==null&&v!==''&&!/^(id|author|added_by|created_at|imported)$/.test(k)).map(([k,v])=>`${k}: ${v}`).join(' · ');
+    const e=Object.assign(document.createElement('button'),{textContent:'Edit',onclick:()=>form(r)});
+    const d=Object.assign(document.createElement('button'),{textContent:'Delete',className:'del'});
+    d.onclick=()=>{if(d.textContent==='Delete'){d.textContent='Tap again to delete';return;}change(r,null);};
+    a.append(text,e,d);return a;
+  }));
+  if(found.length>50)$('list').append(`Showing 50 of ${found.length}. Search to narrow.`);
+}
+// before = existing row or null; after = new values, or null to delete
+async function change(before,after){
+  let error;
+  if(isJson()){
+    const r=await db.from('epgp18_private').select('data').eq('key','schedule').single();
+    if(r.error)return say('Not saved. Try again.');
+    const all=r.data.data, i=before?all.findIndex(x=>JSON.stringify(x)===JSON.stringify(before)):-1;
+    if(before&&i<0)return say('This class changed elsewhere. Reload and try again.');
+    if(!after)all.splice(i,1);else if(before)all[i]=after;else all.push(after);
+    ({error}=await db.from('epgp18_private').update({data:all}).eq('key','schedule').select().single());
+  }else{
+    const t=db.from(cur().table);
+    const q=!after?t.delete().eq('id',before.id):before?t.update(after).eq('id',before.id):t.insert($('what').value==='posts'?{...after,author_name:'Admin'}:{...after,imported:false});
+    const r=await q.select();error=r.error||(!r.data.length&&{});
+  }
+  if(error)return say('Not saved. Check required fields, dates, and that links start with https://');
+  await load();say(after?'Saved.':'Deleted.');
+}
+function form(row){
+  const fields=isJson()?Object.keys(row||rows[0]||{}).map(k=>{
+    const v=(row||rows[0])[k];return k+':'+(typeof v==='number'?'number':typeof v==='boolean'?'checkbox':v&&typeof v==='object'?'json':'text');
+  }):cur().f;
+  const f=document.createElement('form'), inputs={};
+  for(const spec of fields){
+    const [k,type='text']=spec.split(':'), l=document.createElement('label');
+    const i=document.createElement(type==='area'||type==='json'?'textarea':'input');
+    if(i.tagName==='INPUT')i.type=type;
+    const v=row?.[k];
+    if(type==='checkbox')i.checked=!!v;else i.value=type==='json'?JSON.stringify(v??null):v??'';
+    if(!row&&k==='kind')i.placeholder='Event, Job, Mentoring, GiveBack or Learning';
+    if(!row&&k==='section')i.placeholder='A, B, C, D or E';
+    if(!row&&isJson())i.placeholder='e.g. '+String(rows[0]?.[k]??'');
+    inputs[k]={i,type};l.append(k.replace('_',' '),i);f.append(l);
+  }
+  f.append(Object.assign(document.createElement('button'),{textContent:'Save'}),Object.assign(document.createElement('button'),{type:'button',textContent:'Cancel',onclick:()=>f.remove()}));
+  f.onsubmit=e=>{
+    e.preventDefault();
+    const out=isJson()?{...row}:{};
+    try{for(const [k,{i,type}] of Object.entries(inputs)){
+      const v=i.value.trim();
+      out[k]=type==='checkbox'?i.checked:type==='number'?(v===''?null:Number(v)):type==='json'?JSON.parse(v||'null'):v||(isJson()?'':null);
+    }}catch{return say('One of the list fields is not valid.');}
+    change(row,out);
+  };
+  $('edit').replaceChildren(f);f.scrollIntoView();
+}
+for(const [k,s] of Object.entries(SETS))$('what').add(new Option(s.name,k));
+$('what').onchange=()=>{$('q').value='';load();};
+$('q').oninput=draw;
+$('add').onclick=()=>form(null);
+db.auth.getSession().then(async({data})=>{
+  if(!data.session){say('Log in on the main page first, then reopen this page. ');const a=document.createElement('a');a.href='./';a.textContent='Log in';return $('m').append(a);}
+  const r=await db.from('app_admins').select('user_id').eq('user_id',data.session.user.id);
+  if(!r.data?.length)return say('This page is for administrators only.');
+  $('app').hidden=false;load();
+});
+</script></body></html>
