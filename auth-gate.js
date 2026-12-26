@@ -1,8 +1,6 @@
-/* Login / signup screen for the IIMK EPGP planner.
-   Reuses the planner's own OTP sign-in. Add before </body>:
-   <script src="auth-gate.js" defer></script> */
+/* EPGP Network landing page and sign-in. Loaded by index.html. */
 (() => {
-  const KEY = 'epgp-member';
+  const KEY = 'epgp-member', URL_ = 'https://wkouqhuxuvifkobtzgak.supabase.co', PK = 'sb_publishable_wwfhNwec0dW_f7pPHlAthw_tbtfNJZg';
   const read = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
   const save = v => { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch {} };
   const sessionEmail = () => {
@@ -11,73 +9,92 @@
       return k ? (read(k)?.user?.email || '').toLowerCase() : '';
     } catch { return ''; }
   };
+  let client;
+  const db = () => client || (client = window.supabase.createClient(URL_, PK));
 
   const css = document.createElement('style');
   css.textContent = `
-  #gate{position:fixed;inset:0;z-index:2147483647;overflow:auto;background:#15523b;display:flex;padding:20px;font-family:system-ui,sans-serif;color:#17251f}
-  #gate *{box-sizing:border-box}
-  #gate .card{margin:auto;width:100%;max-width:400px;background:#fff;border-radius:16px;padding:24px;border-top:6px solid #c9a227}
-  #gate h1{font:700 1.5rem Georgia,serif;margin:0 0 4px;color:#15523b}
-  #gate p{margin:0 0 16px;font-size:.9rem}
-  #gate label{display:block;font-size:.85rem;font-weight:600;margin:12px 0 4px}
-  #gate input,#gate select{width:100%;padding:11px;font-size:16px;border:1px solid #9bb0a6;border-radius:8px;background:#fff;color:#17251f}
-  #gate button{cursor:pointer;font-size:.95rem;font-weight:600;border-radius:8px;padding:11px;border:1px solid #15523b}
-  #gate .tabs{display:flex;gap:8px}
-  #gate .tabs button{flex:1;background:#fff;color:#15523b}
-  #gate .tabs button[aria-pressed=true],#gate .go{background:#15523b;color:#fff}
-  #gate .go{width:100%;margin-top:16px}
-  #gate :focus-visible{outline:3px solid #c9a227;outline-offset:2px}
+  #gate{position:fixed;inset:0;z-index:2147483647;overflow:auto;overflow-x:hidden;background:#071B3A;color:#fff;font-family:Inter,system-ui,sans-serif;scroll-behavior:smooth}
+  #gate *{box-sizing:border-box;min-width:0}
   #gate [hidden]{display:none!important}
-  #gate .msg{margin:12px 0 0;min-height:1.2em}
-  #chip{position:fixed;left:12px;bottom:12px;z-index:9999;background:#15523b;color:#fff;border:1px solid #c9a227;border-radius:20px;padding:8px 14px;font:600 .8rem system-ui;cursor:pointer;max-width:80vw}`;
+  #gate .lp-hero{background:linear-gradient(90deg,rgba(7,27,58,.94),rgba(7,27,58,.6)),url(hero.jpg) center/cover;padding:14px 18px 24px}
+  #gate .lp-in{max-width:1100px;margin:auto}
+  #gate header{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center}
+  #gate .lp-brand{display:flex;gap:10px;align-items:center;font-size:.8rem}#gate .lp-brand img{width:48px;background:#fff;border-radius:8px}
+  #gate nav button{background:none;border:0;color:#fff;padding:8px;cursor:pointer;font:600 .85rem inherit}
+  #gate .lp-grid{display:grid;grid-template-columns:1.2fr .9fr;gap:28px;align-items:center;margin:28px 0}
+  #gate h1{font:700 clamp(2rem,6vw,3.6rem)/1.1 Georgia,serif;margin:0 0 12px;color:#fff}
+  #gate h1 span{display:block;color:#F5C65D;background:linear-gradient(90deg,#F5C65D,#fff0c4,#F5C65D) 0/200%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:shine 6s linear infinite}
+  @keyframes shine{to{background-position:200%}}
+  #gate form{background:rgba(16,45,89,.78);backdrop-filter:blur(14px);border:1px solid rgba(245,198,93,.5);border-radius:20px;padding:20px;animation:in .6s ease}
+  @keyframes in{from{opacity:0;transform:translateY(12px)}}
+  #gate input,#gate select{width:100%;padding:11px;margin:5px 0;font-size:16px;border-radius:10px;border:1px solid #8fa3c4;background:#fff;color:#071B3A}
+  #gate .lp-btn,#gate .lp-tabs button{border:1px solid #F5C65D;border-radius:10px;padding:11px;font-weight:700;cursor:pointer;background:transparent;color:#fff}
+  #gate .lp-tabs{display:flex;gap:8px;margin-bottom:10px}#gate .lp-tabs button{flex:1}
+  #gate .lp-btn.lp-gold,#gate .lp-tabs [aria-pressed=true]{background:#F5C65D;color:#071B3A}
+  #gate .lp-btn:hover{box-shadow:0 0 16px rgba(245,198,93,.6)}
+  #gate .lp-wide{width:100%;margin-top:8px}
+  #gate .lp-link{background:none;border:0;color:#F5C65D;text-decoration:underline;cursor:pointer;padding:10px 0;font:inherit}
+  #gate .lp-strip{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+  #gate .lp-strip button{background:rgba(7,27,58,.7);border:1px solid rgba(245,198,93,.4);border-radius:14px;color:#fff;padding:12px 6px;cursor:pointer;transition:transform .2s;font:600 .8rem inherit}
+  #gate .lp-strip button:hover{transform:translateY(-4px)}#gate .lp-strip svg{display:block;margin:0 auto 6px;width:28px;height:28px;fill:none;stroke:#F5C65D;stroke-width:1.6}
+  #gate .lp-more{padding:28px 18px;text-align:center}
+  #gate h2{font:700 1.5rem Georgia,serif;color:#F5C65D}
+  #gate .lp-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;text-align:left}
+  #gate .lp-cards article{background:#102D59;border:1px solid rgba(245,198,93,.35);border-radius:16px;padding:16px;line-height:1.7}
+  #gate :focus-visible{outline:3px solid #F5C65D;outline-offset:2px}
+  @media(max-width:760px){#gate .lp-grid,#gate .lp-cards{grid-template-columns:1fr}#gate .lp-strip{grid-template-columns:repeat(2,1fr)}}
+  @media(prefers-reduced-motion:reduce){#gate *{animation:none!important;transition:none!important;scroll-behavior:auto}}
+  #chip{position:fixed;left:12px;bottom:12px;z-index:9999;background:#101b35;color:#fff;border:1px solid #d5a84f;border-radius:20px;padding:8px 14px;font:600 .8rem system-ui;cursor:pointer;max-width:80vw}`;
   document.head.append(css);
+
+  const field = (id, label, type = 'text', who = '') => `<input id="${id}" type="${type}" placeholder="${label}" aria-label="${label}" ${who}>`;
+  const icons = ['M4 5h16v15H4zM4 10h16M8 3v4M16 3v4', 'M4 4h7v16H4zM13 4h7v16h-7z', 'M8 11a3 3 0 100-6 3 3 0 000 6zM17 11a2 2 0 100-4M3 20c0-6 10-6 10 0M15 15c4-1 6 1 6 5', 'M3 8h18v12H3zM9 8V4h6v4', 'M12 3l9 5-9 5-9-5zM7 11v5c3 3 7 3 10 0v-5', 'M4 10v4h4l9 5V5l-9 5zM20 9v6'];
+  const strip = ['Academic Planner & Schedule', 'Courses & Resources', 'Community & Groups', 'Career & Opportunities', 'Alumni Network & Mentoring', 'Events & Announcements']
+    .map((t, i) => `<button type="button" data-go="card"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${icons[i]}"/></svg>${t}</button>`).join('');
+  const card = (t, l) => `<article><b>${t}</b><br>${l.join('<br>')}</article>`;
 
   const gate = document.createElement('div');
   gate.id = 'gate';
-  gate.setAttribute('role', 'dialog');
-  gate.setAttribute('aria-modal', 'true');
-  gate.setAttribute('aria-labelledby', 'gt');
-  gate.innerHTML = `<form class="card" novalidate>
-    <h1 id="gt">IIMK EPGP Community</h1>
-    <p>Courses, schedule and events for students and alumni.</p>
-    <div class="tabs" id="modes">
-      <button type="button" data-mode="login">Log in</button>
-      <button type="button" data-mode="signup">Sign up</button>
-    </div>
-    <div id="who">
-      <label for="gname">Full name</label><input id="gname" autocomplete="name">
-      <label>I am a</label>
-      <div class="tabs" id="types">
-        <button type="button" data-type="student">Student</button>
-        <button type="button" data-type="alumni">Alumni</button>
-      </div>
-      <div id="batchbox"><label for="gbatch">Batch</label>
-        <select id="gbatch"><option>EPGP-18</option><option>EPGP-19</option></select></div>
-    </div>
-    <div id="mailbox"><label for="gmail">IIMK email</label>
-      <input id="gmail" type="email" autocomplete="email" placeholder="name@iimk.ac.in"></div>
-    <div id="otpbox"><label for="gotp">Code from your email</label>
-      <input id="gotp" inputmode="numeric" autocomplete="one-time-code" maxlength="8"></div>
-    <button class="go" type="submit"></button>
-    <p class="msg" role="status"></p>
-    <p><a href="alumni.html">Alumni sign up or log in</a></p>
-  </form>`;
+  gate.innerHTML = `<div class="lp-hero" id="g-home"><div class="lp-in">
+    <header><div class="lp-brand"><img src="assets/iimk-logo-transparent.png" alt="IIM Kozhikode logo" onerror="this.remove()"><div>भारतीय प्रबंध संस्थान कोझिकोड<br><b>Indian Institute of Management Kozhikode</b><br><i>Globalising Indian Thought</i></div></div>
+    <nav>${[['home', 'Home'], ['about', 'About'], ['strip', 'Features'], ['cards', 'Community'], ['support', 'Support']].map(([k, t]) => `<button type="button" data-go="${k}">${t}</button>`).join('')}</nav></header>
+    <div class="lp-grid"><div id="g-about"><h1>IIM Kozhikode <span>EPGP Network</span></h1><p><b>A Unified Platform for the EPGP Community</b></p><p style="color:#F5C65D">Learn | Connect | Collaborate | Grow</p>
+    <p>The exclusive digital campus for IIM Kozhikode EPGP students and alumni to manage academics, stay connected, explore opportunities, and create lasting impact together.</p></div>
+    <form id="g-card" novalidate>
+      <div class="lp-tabs"><button type="button" data-who="student">Student Login</button><button type="button" data-who="alumni">Alumni Login</button></div>
+      <div class="reg">${field('gname', 'Full name')}</div>
+      ${field('gmail', 'Email', 'email')}
+      <div class="reg stu">${field('groll', 'Roll number')}<select id="gbatch" aria-label="Batch"><option>EPGP-18</option><option>EPGP-19</option></select></div>
+      <div class="reg alu">${field('giimk', 'IIMK email (if available)', 'email')}${field('gprog', 'Programme')}${field('gyear', 'Batch / graduation year', 'number')}${field('gorg', 'Current organization')}${field('grole', 'Designation')}</div>
+      <div id="otpbox">${field('gotp', 'Code from your email', 'text', 'inputmode="numeric" autocomplete="one-time-code" maxlength="8"')}</div>
+      <button class="lp-btn lp-gold lp-wide go" type="submit"></button>
+      <button class="lp-btn lp-wide" type="button" id="google" hidden>Continue with Google (IIMK)</button>
+      <button class="lp-link" type="button" id="swap"></button>
+      <div style="font-size:.8rem">No password needed or to forget: we email a one-time code each time.</div>
+      <p class="msg" role="status"></p>
+    </form></div>
+    <div class="lp-strip" id="g-strip">${strip}</div></div></div>
+    <div class="lp-more lp-in" id="g-cards"><h2>One Network. Multiple Opportunities.</h2><div class="lp-cards">
+      ${card('STUDENT COMMUNITY', ['Academic planning', 'Course materials', 'Attendance tracking (EPGP-18)', 'Assignments and tasks', 'Peer collaboration'])}
+      ${card('ALUMNI COMMUNITY', ['Alumni directory', 'Professional networking', 'Mentoring', 'Career opportunities', 'Reunions and events'])}
+      ${card('KNOWLEDGE NETWORK', ['Industry insights', 'Knowledge sharing', 'Professional development', 'Collaboration opportunities'])}</div>
+      <h2>Your EPGP Journey Continues Here.</h2><button class="lp-btn lp-gold" type="button" data-join="student">Join as Student</button> <button class="lp-btn" type="button" data-join="alumni">Join as Alumni</button>
+      <p id="g-support">Support: contact your batch administrator. Students sign in with their IIMK email; alumni accounts need admin approval.</p></div>`;
 
-  const $ = s => gate.querySelector(s);
-  let mode = 'login', type = 'student', sent = false, timer;
+  const $ = s => gate.querySelector(s), val = id => $('#' + id).value.trim();
+  let who = 'student', mode = 'login', sent = false, timer;
   const say = t => { $('.msg').textContent = t; };
-
   function draw() {
-    const chooseOnly = !!sessionEmail();
-    $('#modes').hidden = chooseOnly;
-    $('#mailbox').hidden = chooseOnly;
-    $('#who').hidden = !chooseOnly && mode === 'login';
-    $('#batchbox').hidden = type !== 'student';
-    $('#otpbox').hidden = chooseOnly || !sent;
-    $('.go').textContent = chooseOnly ? 'Continue' : sent ? 'Verify code' : 'Email me a code';
-    gate.querySelectorAll('[data-mode]').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === mode));
-    gate.querySelectorAll('[data-type]').forEach(b => b.setAttribute('aria-pressed', b.dataset.type === type));
+    gate.querySelectorAll('[data-who]').forEach(b => b.setAttribute('aria-pressed', b.dataset.who === who));
+    gate.querySelectorAll('.reg').forEach(x => x.hidden = mode === 'login' || (x.classList.contains('stu') && who !== 'student') || (x.classList.contains('alu') && who !== 'alumni'));
+    $('#otpbox').hidden = !sent;
+    $('#gmail').placeholder = who === 'student' ? 'IIMK email' : mode === 'signup' ? 'Personal email' : 'Registered email';
+    $('.go').textContent = sent ? 'Verify code' : who === 'alumni' && mode === 'login' ? 'ALUMNI LOGIN →' : mode === 'login' ? 'LOGIN →' : 'REGISTER →';
+    $('#swap').textContent = mode === 'signup' ? 'Already registered? Log in' : who === 'student' ? 'New Student? Sign Up' : 'New Alumni? Register Now';
   }
+  const reset = () => { sent = false; clearInterval(timer); $('#gotp').value = ''; say(''); draw(); };
+  const go = k => $('#g-' + k).scrollIntoView({ block: 'start' });
 
   // Drive the planner's existing sign-in controls
   const button = text => [...document.querySelectorAll('button')]
@@ -159,53 +176,69 @@
     }, 1200);
   }
 
-  const member = email => ({ email, type, batch: type === 'student' ? $('#gbatch').value : '', name: $('#gname').value.trim() });
-
   gate.addEventListener('click', e => {
-    const d = e.target.dataset;
-    if (d.mode) { mode = d.mode; sent = false; clearInterval(timer); say(''); }
-    if (d.type === 'alumni') return location.assign('alumni.html');
-    if (d.type) type = d.type;
-    if (d.mode || d.type) draw();
+    const t = e.target.closest('button');
+    if (!t) return;
+    const d = t.dataset;
+    if (d.who) { who = d.who; reset(); }
+    if (d.join) { who = d.join; mode = 'signup'; reset(); go('card'); }
+    if (d.go) go(d.go);
+    if (t.id === 'swap') { mode = mode === 'login' ? 'signup' : 'login'; reset(); }
+    if (t.id === 'google') db().auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.href.split('#')[0], queryParams: who === 'student' ? { hd: 'iimk.ac.in' } : {} } }).then(({ error }) => error && say(error.message));
   });
+
+  async function alumni(email) {
+    if (!sent) {
+      const { error } = await db().auth.signInWithOtp({ email, options: { shouldCreateUser: mode === 'signup' } });
+      if (error) return say(mode === 'login' ? 'Could not send a code. If you are new, use Register Now. (' + error.message + ')' : error.message);
+      sent = true; draw(); return say('Check your inbox for the code.');
+    }
+    const { data, error } = await db().auth.verifyOtp({ email, token: val('gotp'), type: 'email' });
+    if (error) return say('That code did not work.');
+    if (mode === 'signup') {
+      const r = await db().from('alumni_profiles').insert({ id: data.user.id, email, name: val('gname'), batch_year: +val('gyear'), company: val('gorg'), designation: val('grole'), programme: val('gprog'), iimk_email: val('giimk') });
+      if (r.error && r.error.code !== '23505') alert('Your login works, but the profile was not saved. Please complete it on the next page.');
+    }
+    location.assign('alumni.html');
+  }
 
   gate.addEventListener('submit', e => {
     e.preventDefault();
-    const current = sessionEmail();
-    const choosing = current || mode === 'signup';
-    if (choosing && !$('#gname').value.trim()) return say('Enter your full name.');
-    if (current) { const m = member(current); save(m); return enter(m); }
-    const email = $('#gmail').value.trim().toLowerCase();
+    const email = val('gmail').toLowerCase();
+    if (!/^\S+@\S+\.\S+$/.test(email)) return say('Enter a valid email.');
+    if (mode === 'signup' && !val('gname')) return say('Enter your full name.');
+    if (who === 'alumni') {
+      if (mode === 'signup' && !(+val('gyear') >= 1996 && +val('gyear') <= 2030)) return say('Enter your graduation year.');
+      return alumni(email);
+    }
     if (!email.endsWith('@iimk.ac.in')) return say('Use your @iimk.ac.in email.');
-    if (mode === 'signup' && type === 'student' && batchOf(email) !== $('#gbatch').value)
-      return say('This email does not belong to the batch you selected.');
+    if (mode === 'signup' && batchOf(email) !== $('#gbatch').value) return say('This email does not belong to the batch you selected.');
+    if (mode === 'signup' && !val('groll')) return say('Enter your roll number.');
     if (!sent) {
       if (!use('Send login OTP', email)) return say('Sign-in is still loading. Wait a moment and try again.');
-      sent = true; draw();
-      return say('Code requested. Check your inbox and spam folder.');
+      sent = true; draw(); return say('Code requested. Check your inbox and spam folder.');
     }
-    const code = $('#gotp').value.trim();
-    if (!/^\d{6,8}$/.test(code)) return say('Enter the code from your email.');
-    if (!use('Verify OTP', code)) return say('Could not verify yet. Try again in a moment.');
+    if (!/^\d{6,8}$/.test(val('gotp'))) return say('Enter the code from your email.');
+    if (!use('Verify OTP', val('gotp'))) return say('Could not verify yet. Try again.');
     say('Verifying…');
     let tries = 0;
     clearInterval(timer);
-    timer = setInterval(() => {
+    timer = setInterval(async () => {
       if (sessionEmail() === email) {
         clearInterval(timer);
-        if (mode === 'signup') { const m = member(email); save(m); return enter(m); }
-        return enter({ email });
-      } else if (++tries > 30) {
-        clearInterval(timer);
-        say('That code did not work. Check it, or reload to get a new one.');
-      }
+        if (mode === 'signup') await db().auth.updateUser({ data: { full_name: val('gname'), roll_number: val('groll') } }).catch(() => {});
+        save({ email }); enter({ email });
+      } else if (++tries > 30) { clearInterval(timer); say('That code did not work. Check it, or reload to get a new one.'); }
     }, 500);
   });
 
-  const saved = read(KEY), now = sessionEmail();
-  if (batchOf(now) !== 'EPGP-18') localStorage.removeItem('epgp18-data');
-  if (now) { document.head.append(css); return enter(saved?.email === now ? saved : { email: now }); }
+  const now = sessionEmail();
+  if (now) return enter({ email: now });
   document.body.append(gate);
   document.body.style.overflow = 'hidden';
   draw();
+  fetch(`${URL_}/auth/v1/settings`, { headers: { apikey: PK } }).then(r => r.json()).then(s => { $('#google').hidden = !s.external?.google; }).catch(() => {});
+  if (/access_token=|[?&]code=/.test(location.href)) {
+    const wait = setInterval(() => { const m = sessionEmail(); if (m) { clearInterval(wait); enter({ email: m }); } }, 500);
+  }
 })();
