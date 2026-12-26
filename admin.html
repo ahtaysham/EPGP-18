@@ -41,6 +41,7 @@ e18:{name:'EPGP-18 timetable',add:true},
 e19:{name:'EPGP-19 classes',table:'epgp19_schedule',order:'class_date',add:true,f:['section','course','faculty','class_date:date','start_time:time','end_time:time']},
 c19:{name:'EPGP-19 cohort directory',table:'epgp19_profiles',order:'full_name',f:['full_name','roll_number','section','city','centre','designation','company','industry','previous_organisation','linkedin_url','professional_experience','professional_bio:area']},
 all:{name:'EPGP Directory (all batches)',table:'epgp_directory',order:'full_name',f:['full_name','company','designation','industry','city','help_with','linkedin_url']},
+ev:{name:'Upcoming events (all pages)',table:'epgp_events',order:'show_until',add:true,f:['title','event_when','details:area','link','show_until:date']},
 posts:{name:'Alumni posts',table:'alumni_posts',order:'created_at',add:true,f:['kind','title','details:area','location','link','event_date:date']},
 prof:{name:'Alumni accounts and approvals',table:'alumni_profiles',order:'approved',f:['name','batch_year:number','programme','company','designation','iimk_email','linkedin','approved:checkbox']},
 dir:{name:'Alumni directory',table:'alumni_directory',order:'name',f:['name','batch_year:number','company','city','industry','expertise','linkedin']}};
@@ -79,7 +80,7 @@ async function change(before,after){
     ({error}=await db.from('epgp18_private').update({data:all}).eq('key','schedule').select().single());
   }else{
     const t=db.from(cur().table);
-    const q=!after?t.delete().eq('id',before.id):before?t.update(after).eq('id',before.id):t.insert($('what').value==='posts'?{...after,author_name:'Admin'}:{...after,imported:false});
+    const q=!after?t.delete().eq('id',before.id):before?t.update(after).eq('id',before.id):t.insert($('what').value==='posts'?{...after,author_name:'Admin'}:($('what').value==='ev'?after:{...after,imported:false}));
     const r=await q.select();error=r.error||(!r.data.length&&{});
   }
   if(error)return say('Not saved. Check required fields, dates, and that links start with https://');
