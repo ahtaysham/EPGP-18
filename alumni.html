@@ -528,11 +528,11 @@ main form button,main article button{border:0;border-radius:10px;padding:10px 14
 <div class="shell">
 <aside class="sidebar"><div class="brand"><img class="brand-logo" src="assets/iimk-logo-transparent.png" alt="IIM Kozhikode logo" onerror="this.remove()"><div><b>EPGP</b><br><small>Alumni Portal</small></div></div>
 <div class="navlabel">NETWORK</div><nav class="nav" id="tiles" aria-label="Alumni sections">
-<button type="button" onclick="location.href='./'" aria-label="Student planner"><span class="ico">↩</span><span class="navtxt">Student Planner</span></button>
-<button type="button" id="out" aria-label="Sign out" hidden><span class="ico">⏻</span><span class="navtxt">Sign out</span></button></nav></aside>
+<button type="button" id="out" aria-label="Sign out" hidden><span class="ico">🚪</span><span class="navtxt">Sign out</span></button></nav></aside>
 <main class="main">
 <header class="topbar"><div><div class="eyebrow">IIM Kozhikode · EPGP community network</div><h1>EPGP Alumni Portal</h1></div></header>
 <div class="hero"><span class="tag">✨ CONNECT · COLLABORATE · LEARN · GIVE BACK</span><h2>Stay connected. Grow together.</h2><div>Events, careers, mentoring and learning for the EPGP community.</div><a class="cta" id="join" href="#login">Join the Alumni Network</a></div>
+<div id="why"><article><h2>🌐 What you will find</h2><ul><li>Reunions, talks and webinars with RSVP</li><li>Job openings and referrals</li><li>Mentoring and peer support</li><li>Learning resources and an opt-in alumni directory</li></ul></article><article><h2>✨ Your benefits</h2><ul><li>Stay connected with the EPGP community</li><li>Guide current students and grow your network</li><li>Share opportunities and hear about new ones</li><li>Sign up with any email; an admin approves your account</li></ul></article></div>
 <h2 id="h"></h2><p id="about"></p>
 <p id="m" role="status"></p>
 <form id="login" hidden>
@@ -589,9 +589,9 @@ function link(url,parent){if(!url?.startsWith('https://'))return;const a=el('a',
 function draw(){
   const k=page(), c=P[k], student=(!as||as==='student')&&!!user&&/^eil2[56].*@iimk\.ac\.in$/i.test(user.email), member=student||!!me?.approved;
   $('h').textContent=c?c[0]:'Welcome';
-  $('about').textContent=c?c[1]:'Choose a section above.';
+  $('about').textContent=c?c[1]:'Choose a section from the menu.';
   $('tiles').querySelectorAll('[data-k]').forEach(x=>x.classList.toggle('active',x.dataset.k===k));
-  $('login').hidden=!!user;$('join').hidden=!!user;$('out').hidden=!user;
+  $('why').hidden=!!user;$('login').hidden=!!user;$('join').hidden=!!user;$('out').hidden=!user;
   $('profile').hidden=!user||student||!!me;
   say(!user?'Sign up or log in to continue.':member?'':me?'Waiting for admin approval.':'Tell us about yourself.');
   const canPost=!!c?.[2]&&(!!me?.approved||isAdmin);
