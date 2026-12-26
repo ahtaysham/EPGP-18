@@ -937,7 +937,7 @@ async function checkIimkGmailSession(){
   if(!email){gmailUi('You are not signed in. Open Cohort Directory & Login and sign in with your IIMK email first.','Sign-in required','warn');return;}
   if(email!==IIMK_GMAIL_ALLOWED){gmailUi('Signed in as '+email+'. This Gmail integration is currently restricted to '+IIMK_GMAIL_ALLOWED+'.','Wrong account','warn');return;}
   gmailUi('Planner signed in as '+email+'. Checking the saved Gmail authorization…','Checking…','warn');
-  const statusRes=await fetch(SUPABASE_URL+'/functions/v1/email-sync-?status=1',{method:'GET',cache:'no-store',headers:{'Accept':'application/json'}});
+  const statusRes=await fetch(SUPABASE_URL+(location.origin==='https://epgpiimk.netlify.app'?'/functions/v1/gmail-gateway':'/functions/v1')+'/email-sync-?status=1',{method:'GET',cache:'no-store',headers:{'Accept':'application/json'}});
   if(!statusRes.ok)throw new Error('Gmail connection status could not be verified (HTTP '+statusRes.status+').');
   const status=await statusRes.json();
   if(status.connected && status.email===IIMK_GMAIL_ALLOWED){
@@ -950,7 +950,7 @@ async function checkIimkGmailSession(){
 }
 async function importMoodleScheduleFile(){
  const input=document.getElementById("moodleScheduleFile"),btn=document.getElementById("moodleImportButton"),msg=document.getElementById("gmailScanMessage"),badge=document.getElementById("gmailScanBadge");
- try{if(!taskIsAdmin)throw new Error("Administrator access required.");if(!cloudConfigured())throw new Error("Planner database is not configured.");if(!cloud)cloud=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);const {data,error}=await cloud.auth.getSession();if(error)throw error;const token=data.session?.access_token;if(!token)throw new Error("Please sign in first.");const file=input?.files?.[0];if(!file)throw new Error("Download the Moodle Excel file and select it first.");btn.disabled=true;btn.textContent="Importing…";badge.textContent="Importing";msg.textContent="Uploading and validating the Moodle timetable. No calendar changes will be made…";const form=new FormData();form.append("file",file,file.name);const res=await fetch(SUPABASE_URL+"/functions/v1/gmail-schedule-import-upload",{method:"POST",headers:{Authorization:"Bearer "+token},body:form});const result=await res.json();if(!res.ok)throw new Error(result.error||"Moodle timetable import failed.");msg.textContent="Imported "+result.attachment+" ("+result.rows+" timetable row(s)). Now click Detect schedule changes. No calendar entries or notifications were changed.";badge.textContent="File imported";input.value="";await loadGmailScheduleImports();}catch(e){msg.textContent="Moodle import failed: "+(e.message||e);badge.textContent="Import failed";}finally{btn.disabled=false;btn.textContent="Import Moodle timetable";}
+ try{if(!taskIsAdmin)throw new Error("Administrator access required.");if(!cloudConfigured())throw new Error("Planner database is not configured.");if(!cloud)cloud=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);const {data,error}=await cloud.auth.getSession();if(error)throw error;const token=data.session?.access_token;if(!token)throw new Error("Please sign in first.");const file=input?.files?.[0];if(!file)throw new Error("Download the Moodle Excel file and select it first.");btn.disabled=true;btn.textContent="Importing…";badge.textContent="Importing";msg.textContent="Uploading and validating the Moodle timetable. No calendar changes will be made…";const form=new FormData();form.append("file",file,file.name);const res=await fetch(SUPABASE_URL+(location.origin==='https://epgpiimk.netlify.app'?'/functions/v1/gmail-gateway':'/functions/v1')+"/gmail-schedule-import-upload",{method:"POST",headers:{Authorization:"Bearer "+token},body:form});const result=await res.json();if(!res.ok)throw new Error(result.error||"Moodle timetable import failed.");msg.textContent="Imported "+result.attachment+" ("+result.rows+" timetable row(s)). Now click Detect schedule changes. No calendar entries or notifications were changed.";badge.textContent="File imported";input.value="";await loadGmailScheduleImports();}catch(e){msg.textContent="Moodle import failed: "+(e.message||e);badge.textContent="Import failed";}finally{btn.disabled=false;btn.textContent="Import Moodle timetable";}
 }
 
 async function scanIimkScheduleEmails(){
@@ -962,7 +962,7 @@ async function scanIimkScheduleEmails(){
   const token=data.session?.access_token;if(!token)throw new Error('Please sign in first.');
   if((data.session.user.email||'').toLowerCase()!==IIMK_GMAIL_ALLOWED)throw new Error('Sign in with the authorized IIMK account.');
   btn.disabled=true;btn.textContent='Scanning…';msg.textContent='Reading recent Gmail messages and spreadsheet attachments…';badge.textContent='Scanning';
-  const res=await fetch(SUPABASE_URL+'/functions/v1/gmail-schedule-scan',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:'{}'});
+  const res=await fetch(SUPABASE_URL+(location.origin==='https://epgpiimk.netlify.app'?'/functions/v1/gmail-gateway':'/functions/v1')+'/gmail-schedule-scan',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:'{}'});
   const result=await res.json();if(!res.ok)throw new Error(result.error||'Scan failed.');
   msg.textContent='Scanned '+result.scannedMessages+' messages. Staged '+result.importsStored+' attachment record(s). No calendar changes were made.';
   badge.textContent='Scan complete';await loadGmailScheduleImports();
@@ -977,7 +977,7 @@ async function compareIimkScheduleImports(){
   const {data,error}=await cloud.auth.getSession();if(error)throw error;
   const token=data.session?.access_token;if(!token)throw new Error('Please sign in first.');
   msg.textContent='Comparing imported spreadsheet rows with the current shared schedule…';
-  const res=await fetch(SUPABASE_URL+'/functions/v1/gmail-schedule-compare',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:'{}'});
+  const res=await fetch(SUPABASE_URL+(location.origin==='https://epgpiimk.netlify.app'?'/functions/v1/gmail-gateway':'/functions/v1')+'/gmail-schedule-compare',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:'{}'});
   const result=await res.json();if(!res.ok)throw new Error(result.error||'Comparison failed.');
   msg.textContent='Comparison complete: '+result.proposed_schedule_changes+' proposed change(s), '+result.manual_review_rows+' row(s) needing manual review, '+result.unchanged_rows+' unchanged row(s). Nothing has been published.';
   await loadGmailScheduleImports();
@@ -991,7 +991,7 @@ async function reviewGmailScheduleProposal(importId,proposalIndex,decision,propo
  try{
   const {data,error}=await cloud.auth.getSession();if(error)throw error;
   const token=data.session?.access_token;if(!token)throw new Error('Please sign in again.');
-  const res=await fetch(SUPABASE_URL+'/functions/v1/gmail-schedule-review',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({import_id:importId,proposal_index:proposalIndex,decision})});
+  const res=await fetch(SUPABASE_URL+(location.origin==='https://epgpiimk.netlify.app'?'/functions/v1/gmail-gateway':'/functions/v1')+'/gmail-schedule-review',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({import_id:importId,proposal_index:proposalIndex,decision})});
   const result=await res.json();if(!res.ok)throw new Error(result.error||'Review action failed.');
   toast(decision==='approved'?(isNewClass?'New class added to the shared schedule.':'Approved. Shared schedule and notification updated.'):'Proposal rejected.');
   await loadGmailScheduleImports();
