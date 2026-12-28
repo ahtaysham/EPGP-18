@@ -73,42 +73,63 @@
     add.onclick = () => form(null, host);
     el(box, 'div', 'Events are visible to EPGP-18, EPGP-19 and approved alumni.', 'font-size:.75rem;margin-top:8px;color:#71809a');
     hero.after(box);
-    // EPGP-19 dashboard notices: place directly after Upcoming events and before dashboard stats.
+    // EPGP-19: show only schedule changes for the signed-in student's section.
     if (/\/epgp19\.html$/.test(location.pathname)) {
-      let notices = document.getElementById('epgp19DashboardNotices');
-      if (!notices) {
-        notices = document.createElement('section');
-        notices.id = 'epgp19DashboardNotices';
-        notices.setAttribute('aria-label', 'EPGP-19 notifications');
-        notices.style.cssText = 'margin:0 0 18px;padding:16px;border-radius:16px;background:#fff;color:#17233d;border:1px solid #d5a84f;overflow-wrap:anywhere';
+      const renderScheduleChanges = async () => {
+        const s = session();
+        if (!s?.user?.id) return;
+        const profileRes = await api(`epgp19_profiles?select=section&id=eq.${s.user.id}`);
+        if (!profileRes?.ok) return;
+        const profiles = await profileRes.json();
+        const section = profiles?.[0]?.section;
+        if (!section) return;
+        const historyRes = await api(`epgp19_schedule_change_history?select=id,action,section,course,faculty,old_data,new_data,changed_at&section=eq.${encodeURIComponent(section)}&order=changed_at.desc&limit=12`);
+        if (!historyRes?.ok) return;
+        const changes = await historyRes.json();
+        let notices = document.getElementById('epgp19DashboardNotices');
+        if (!notices) {
+          notices = document.createElement('section');
+          notices.id = 'epgp19DashboardNotices';
+          notices.setAttribute('aria-label', 'Section schedule changes');
+          notices.style.cssText = 'margin:0 0 18px;padding:16px;border-radius:16px;background:#fff;color:#17233d;border:1px solid #d5a84f;overflow-wrap:anywhere';
+          box.after(notices);
+        }
+        notices.replaceChildren();
         const heading = document.createElement('h3');
-        heading.textContent = '🔔 EPGP-19 Notifications';
-        heading.style.cssText = 'margin:0 0 12px;font-size:1rem';
+        heading.textContent = `🔔 Schedule changes · Section ${section}`;
+        heading.style.cssText = 'margin:0 0 10px;font-size:1rem';
         notices.append(heading);
-        const grid = document.createElement('div');
-        grid.style.cssText = 'display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px';
-        const data = [
-          ['📅','Quarter I calendar published','All 28 course sessions and 4 buffer slots from the updated Section A schedule are available.','Schedule update · 28 Dec 2026'],
-          ['⏰','Weekend session timings','Morning: 9:00 AM–11:45 AM. Afternoon: 12:15 PM–3:00 PM.','Academic reminder'],
-          ['⚠️','Buffer slots may be scheduled','Buffer slots are reserved for additional platform sessions. Any scheduled classes or changes will be communicated by email.','Important · Please check updates'],
-          ['🎉','Happy New Year 2027','Wishing all EPGP-19 participants a successful and rewarding year ahead.','Batch announcement']
-        ];
-        data.forEach(([icon,title,body,meta]) => {
-          const item=document.createElement('article');
-          item.style.cssText='display:flex;gap:9px;padding:11px;border:1px solid #e7ebf3;border-radius:11px;background:#fffdf7;min-width:0';
-          const symbol=document.createElement('span'); symbol.textContent=icon; symbol.style.fontSize='1.15rem';
-          const copy=document.createElement('div'); copy.style.minWidth='0';
-          const strong=document.createElement('strong'); strong.textContent=title; strong.style.cssText='display:block;font-size:.85rem';
-          const p=document.createElement('p'); p.textContent=body; p.style.cssText='font-size:.78rem;line-height:1.45;margin:5px 0;color:#52617a';
-          const small=document.createElement('small'); small.textContent=meta; small.style.cssText='font-size:.68rem;color:#71809a';
-          copy.append(strong,p,small); item.append(symbol,copy); grid.append(item);
+        if (!changes.length) {
+          const empty = document.createElement('p');
+          empty.textContent = 'No class schedule changes for your section.';
+          empty.style.cssText = 'margin:0;color:#71809a;font-size:.85rem';
+          notices.append(empty);
+          return;
+        }
+        const fmt = (d,t) => [d,t].filter(Boolean).join(' · ') || 'Not specified';
+        changes.forEach(change => {
+          const old = change.old_data || {}, next = change.new_data || {};
+          const item = document.createElement('article');
+          item.style.cssText = 'margin:9px 0 0;padding:11px;border:1px solid #e7ebf3;border-radius:11px;background:#fffdf7';
+          const title = document.createElement('strong');
+          const action = change.action === 'added' ? 'New class added' : change.action === 'deleted' ? 'Class cancelled' : 'Class rescheduled';
+          title.textContent = `${change.action === 'deleted' ? '❌' : change.action === 'added' ? '🆕' : '🗓️'} ${action}: ${change.course || next.course || old.course || 'Class'}`;
+          title.style.cssText = 'display:block;font-size:.88rem';
+          const faculty = document.createElement('p');
+          faculty.textContent = `Faculty: ${change.faculty || next.faculty || old.faculty || 'To be confirmed'}`;
+          faculty.style.cssText = 'margin:5px 0;font-size:.8rem;color:#52617a';
+          const detail = document.createElement('p');
+          detail.style.cssText = 'margin:4px 0;font-size:.8rem;line-height:1.45;color:#52617a';
+          if (change.action === 'added') detail.textContent = `Scheduled: ${fmt(next.class_date,next.start_time ? next.start_time + (next.end_time ? '–' + next.end_time : '') : '')}`;
+          else if (change.action === 'deleted') detail.textContent = `Cancelled class: ${fmt(old.class_date,old.start_time ? old.start_time + (old.end_time ? '–' + old.end_time : '') : '')}`;
+          else detail.textContent = `From: ${fmt(old.class_date,old.start_time ? old.start_time + (old.end_time ? '–' + old.end_time : '') : '')}  →  To: ${fmt(next.class_date,next.start_time ? next.start_time + (next.end_time ? '–' + next.end_time : '') : '')}`;
+          const meta = document.createElement('small');
+          meta.textContent = `Updated ${new Date(change.changed_at).toLocaleString()}`;
+          meta.style.cssText = 'font-size:.68rem;color:#71809a';
+          item.append(title,faculty,detail,meta); notices.append(item);
         });
-        notices.append(grid);
-        const style=document.createElement('style');
-        style.textContent='@media(max-width:600px){#epgp19DashboardNotices>div{grid-template-columns:1fr!important}}';
-        notices.append(style);
-      }
-      box.after(notices);
+      };
+      renderScheduleChanges();
     }
   }
 
