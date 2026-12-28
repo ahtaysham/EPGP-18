@@ -563,6 +563,30 @@ html[data-theme="dark"] body #epgp19DashboardNotices article :is(h1,h2,h3,h4,h5,
 html[data-theme="dark"] body .epgp-events-box button {
   color:#fff!important;
 }
+
+/* Dynamic notification panels: override inline light styles when dark theme is active. */
+html[data-theme="dark"] body .epgp-events-box,
+html[data-theme="dark"] body #epgp19DashboardNotices,
+html[data-theme="dark"] body .epgp-schedule-notices {
+  background:#151f32!important;
+  color:#e8eef8!important;
+  border-color:#52617a!important;
+}
+html[data-theme="dark"] body .epgp-events-box :is(h1,h2,h3,h4,p,span,div,small,strong,b,label),
+html[data-theme="dark"] body #epgp19DashboardNotices :is(h1,h2,h3,h4,p,span,div,small,strong,b,label),
+html[data-theme="dark"] body .epgp-schedule-notices :is(h1,h2,h3,h4,p,span,div,small,strong,b,label) {
+  color:#e8eef8!important;
+}
+html[data-theme="dark"] body .epgp-events-box :is(.sub,.muted,small),
+html[data-theme="dark"] body #epgp19DashboardNotices :is(.sub,.muted,small),
+html[data-theme="dark"] body .epgp-schedule-notices :is(.sub,.muted,small) {
+  color:#aebbd0!important;
+}
+html[data-theme="dark"] body .epgp-events-box button,
+html[data-theme="dark"] body #epgp19DashboardNotices button,
+html[data-theme="dark"] body .epgp-schedule-notices button {
+  color:#fff!important;
+}
 </style>
 </head><body>
 <div class="shell">
