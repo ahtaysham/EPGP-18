@@ -848,14 +848,14 @@ const $=id=>document.getElementById(id),save=()=>{localStorage.setItem('iimk_sel
  save();
 const fmtDate=s=>new Date(s+'T12:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'});
 function toast(s){$('toast').textContent=s;$('toast').style.display='block';setTimeout(()=>$('toast').style.display='none',2400)}
-const SCHEDULE_NOTICE_KEY='epgp18_q5_schedule_revision_20261217_strategic_marketing_v1';
+const SCHEDULE_NOTICE_KEY='epgp18_q5_schedule_revision_20261228_full_qv_update_v2';
 function dispatchScheduleBrowserNotification(){
   const status=$('scheduleNotificationStatus');
   if(!('Notification' in window)){if(status)status.textContent='Browser notifications are not supported here; the in-planner alert remains active.';return;}
   if(Notification.permission!=='granted'){if(status)status.textContent=Notification.permission==='denied'?'Browser notifications are blocked in browser settings; the in-planner alert remains active.':'Tap Enable browser notifications to receive a device alert.';return;}
   try{
     if(localStorage.getItem(SCHEDULE_NOTICE_KEY)==='sent'){if(status)status.textContent='Browser notification already sent on this device.';return;}
-    new Notification('IIMK EPGP-18 · Q5 schedule update',{body:'Q5 timetable revised: Strategic Marketing — 18 Dec moved to 19 Mar; 19 Feb moved to 21 Feb (3:30–6:15 PM); 12 Mar moved to 28 Feb (3:30–6:15 PM). Review the in-planner change notice.'});
+    new Notification('IIMK EPGP-18 · Quarter V timetable updated',{body:'The Q5 calendar now includes 9 rescheduled sessions and 2 cancellations. Open Planner Notifications for the full course-wise changes and revised timings.'});
     localStorage.setItem(SCHEDULE_NOTICE_KEY,'sent');
     if(status)status.textContent='Browser notification sent. The in-planner alert will remain visible.';
   }catch(e){if(status)status.textContent='Could not send a browser alert; the in-planner alert remains active.';}
