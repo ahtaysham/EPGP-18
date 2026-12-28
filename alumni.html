@@ -524,14 +524,47 @@ main input,main select{font:inherit;width:100%;box-sizing:border-box;padding:10p
 #grid button[aria-pressed=true]{outline:3px solid #d5a84f}
 </style><style>main textarea{font:inherit;width:100%;box-sizing:border-box;padding:10px;border-radius:10px;border:1px solid #e7ebf3}main article{white-space:pre-wrap;overflow-wrap:anywhere}main a{color:#17233d}
 main form button,main article button{border:0;border-radius:10px;padding:10px 14px;margin:6px 6px 0 0;background:#101b35;color:#fff;font-weight:700}
-.hero a.cta{display:inline-block;margin-top:12px;padding:10px 18px;border-radius:24px;background:#f4c35a;color:#101b35;font-weight:700;text-decoration:none}</style></head><body class="christmas-theme">
+.hero a.cta{display:inline-block;margin-top:12px;padding:10px 18px;border-radius:24px;background:#f4c35a;color:#101b35;font-weight:700;text-decoration:none}</style><script>
+(function(){try{const saved=localStorage.getItem('epgp_planner_theme');document.documentElement.setAttribute('data-theme',saved==='dark'?'dark':'light');}catch(e){document.documentElement.setAttribute('data-theme','light');}})();
+</script>
+<style id="epgp-shared-theme-parity">
+.topbar-actions{display:flex;align-items:center;gap:14px}
+.theme-switch{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);background:var(--white);color:var(--ink);border-radius:999px;padding:6px 9px;min-height:42px;cursor:pointer;box-shadow:0 2px 8px #17284b0a}
+.theme-switch:focus-visible{outline:3px solid #7aa7ff;outline-offset:3px}
+.theme-sun,.theme-moon{font-size:16px;line-height:1}
+.theme-track{width:48px;height:26px;border-radius:999px;background:#dce5f3;padding:3px;display:flex;align-items:center;transition:background .2s}
+.theme-knob{height:20px;width:20px;border-radius:50%;background:#fff;display:grid;place-items:center;box-shadow:0 1px 4px #0003;transform:translateX(0);transition:transform .2s}
+.theme-knob span{font-size:12px;line-height:1}
+html[data-theme="dark"]{color-scheme:dark;--ink:#e7edf8;--muted:#a5b2c8;--bg:#0d1423;--line:#29364d;--white:#151f32;--shadow:0 12px 32px #0005}
+html[data-theme="dark"] body{background:var(--bg);color:var(--ink)}
+html[data-theme="dark"] .theme-track{background:#35496b}
+html[data-theme="dark"] .theme-knob{transform:translateX(22px);background:#17243d;color:#f5d27a}
+html[data-theme="dark"] .theme-switch{background:#17243d;color:#e7edf8;border-color:#35496b}
+.batch-masthead{display:flex;align-items:center;gap:20px;min-height:154px;padding:22px 28px;margin:0 0 24px;border-radius:20px;overflow:hidden;color:#fff;background:linear-gradient(90deg,rgba(10,24,48,.94) 0%,rgba(10,24,48,.78) 48%,rgba(10,24,48,.28) 100%),url('assets/iimk-campus.webp') center 48%/cover;box-shadow:var(--shadow)}
+.batch-masthead .mast-logo{width:92px;height:92px;object-fit:contain;background:#fff;border:1px solid #e5eaf2;border-radius:16px;padding:7px;flex:none}
+.batch-masthead .mast-kicker{font-size:10px;letter-spacing:2px;font-weight:800;color:#f0d28b;text-transform:uppercase}
+.batch-masthead h2{font-size:clamp(27px,4vw,42px);line-height:1;margin:7px 0 5px;letter-spacing:1px}
+.batch-masthead p{margin:0;color:#e1e8f3;font-size:12px;letter-spacing:.5px}
+.brand-logo{width:42px;height:42px;object-fit:contain;background:#fff;border-radius:11px;padding:3px;flex:none}
+@media(max-width:600px){.batch-masthead{min-height:132px;padding:16px;gap:12px;background-position:center}.batch-masthead .mast-logo{width:66px;height:66px}.batch-masthead h2{font-size:26px}.batch-masthead p{font-size:10px}.topbar-actions{gap:8px}.theme-switch{min-height:38px;padding:5px 7px}.theme-sun,.theme-moon{font-size:13px}}
+html[data-theme="dark"] body :is(.hero,.panel,.stat,.profile,.field,.modal,.article,#why article){border-color:#34445d}
+html[data-theme="dark"] body :is(.panel,.stat,.profile,.field,.modal,#why article){background:#151f32;color:#e8eef8}
+html[data-theme="dark"] body :is(.panel,.stat,.profile,#why article) :is(h1,h2,h3,h4,p,span,div,li,label,strong,b,small){color:inherit}
+html[data-theme="dark"] body :is(.sub,.eyebrow,.sidefoot,.navlabel){color:#aebbd0}
+html[data-theme="dark"] body input,html[data-theme="dark"] body textarea,html[data-theme="dark"] body select{background:#111d30;color:#edf3fc;border-color:#40516c}
+html[data-theme="dark"] body .btn.light,html[data-theme="dark"] body .btn.outline{background:#263650;color:#edf3fc;border-color:#40516c}
+@media(prefers-reduced-motion:reduce){.theme-track,.theme-knob{transition:none}}
+</style>
+</head><body class="christmas-theme">
 <div class="shell">
 <aside class="sidebar"><div class="brand"><img class="brand-logo" src="assets/iimk-logo-transparent.png" alt="IIM Kozhikode logo" onerror="this.remove()"><div><b>EPGP</b><br><small>Alumni Portal</small></div></div>
 <div class="navlabel">NETWORK</div><nav class="nav" id="tiles" aria-label="Alumni sections">
 <button type="button" class="" onclick="location.href='directory.html'" aria-label="EPGP Directory"><span class="ico">🌍</span><span class="navtxt">EPGP Directory</span></button>
 <button type="button" id="out" aria-label="Sign out" hidden><span class="ico">🚪</span><span class="navtxt">Sign out</span></button></nav></aside>
 <main class="main">
-<header class="topbar"><div><div class="eyebrow">IIM Kozhikode · EPGP community network</div><h1>EPGP Alumni Portal</h1></div></header>
+<div class="batch-masthead"><img class="mast-logo" src="assets/iimk-logo-transparent.png" alt="IIM Kozhikode emblem"><div><div class="mast-kicker">Indian Institute of Management Kozhikode</div><h2>EPGP ALUMNI NETWORK</h2><p>Executive Post Graduate Programme · Alumni Community</p></div></div>
+
+<header class="topbar"><div><div class="eyebrow">IIM Kozhikode · EPGP community network</div><h1>EPGP Alumni Portal</h1></div><div class="topbar-actions"><button type="button" class="theme-switch" id="themeSwitch" role="switch" aria-checked="false" aria-label="Switch to dark theme" title="Switch theme"><span class="theme-sun" aria-hidden="true">☀</span><span class="theme-track"><span class="theme-knob"><span id="themeGlyph">☀</span></span></span><span class="theme-moon" aria-hidden="true">☾</span></button></div></header>
 <div class="hero"><span class="tag">✨ CONNECT · COLLABORATE · LEARN · GIVE BACK</span><h2>Stay connected. Grow together.</h2><div>Events, careers, mentoring and learning for the EPGP community.</div><a class="cta" id="join" href="#login">Join the Alumni Network</a></div>
 <div id="why"><article><h2>🌐 What you will find</h2><ul><li>Reunions, talks and webinars with RSVP</li><li>Job openings and referrals</li><li>Mentoring and peer support</li><li>Learning resources and an opt-in alumni directory</li></ul></article><article><h2>✨ Your benefits</h2><ul><li>Stay connected with the EPGP community</li><li>Guide current students and grow your network</li><li>Share opportunities and hear about new ones</li><li>Sign up with any email; an admin approves your account</li></ul></article></div>
 <h2 id="h"></h2><p id="about"></p>
@@ -695,5 +728,8 @@ load();
 !function(t,e){var o,n,p,r;e.__SV||(window.posthog=e,e._i=[],e.init=function(i,s,a){function g(t,e){var o=e.split(".");2==o.length&&(t=t[o[0]],e=o[1]),t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}}(p=t.createElement("script")).type="text/javascript",p.async=!0,p.crossOrigin="anonymous",p.src=s.api_host.replace(".i.posthog.com","-assets.i.posthog.com")+"/static/array.js",(r=t.getElementsByTagName("script")[0]).parentNode.insertBefore(p,r);var u=e;for(void 0!==a?u=e[a]=[]:a="posthog",u.people=u.people||[],u.toString=function(t){var e="posthog";return"posthog"!==a&&(e+="."+a),t||(e+=" (stub)"),e},u.people.toString=function(){return u.toString(1)+".people (stub)"},o="init capture identify reset opt_in_capturing opt_out_capturing has_opted_out_capturing clear_opt_in_out_capturing get_distinct_id get_session_id alias set_config startSessionRecording stopSessionRecording".split(" "),n=0;n<o.length;n++)g(u,o[n]);e._i.push([i,s,a])},e.__SV=1)}(document,window.posthog||[]);
 posthog.init('phc_tug2Qj6HPJc3v9NJWprPnpN8cBWQu7sxAMnu9FAhQ937',{api_host:'https://us.i.posthog.com',autocapture:false,capture_pageview:false,capture_pageleave:false,person_profiles:'identified_only'});
 posthog.capture('page_view',{platform:'ALUMNI',app_id:'alumni',page_path:window.location.pathname,page_title:document.title});
+</script>
+<script id="epgp-shared-theme-controller">
+(()=>{const b=document.getElementById('themeSwitch');if(!b)return;const g=document.getElementById('themeGlyph');const apply=t=>{const d=t==='dark';document.documentElement.setAttribute('data-theme',d?'dark':'light');b.setAttribute('aria-checked',String(d));b.setAttribute('aria-label',d?'Switch to light theme':'Switch to dark theme');b.title=d?'Switch to light theme':'Switch to dark theme';if(g)g.textContent=d?'☾':'☀';try{localStorage.setItem('epgp_planner_theme',d?'dark':'light')}catch(e){}};apply(document.documentElement.getAttribute('data-theme')==='dark'?'dark':'light');b.addEventListener('click',()=>apply(document.documentElement.getAttribute('data-theme')==='dark'?'light':'dark'));})();
 </script>
 </body></html>
