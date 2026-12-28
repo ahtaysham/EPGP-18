@@ -14,11 +14,11 @@ exports.handler = async (event) => {
   const supabaseUrl = process.env.SUPABASE_URL || "https://wkouqhuxuvifkobtzgak.supabase.co";
   const supabaseKey = process.env.SUPABASE_PUBLISHABLE_KEY;
   const posthogKey = process.env.POSTHOG_PERSONAL_API_KEY;
-  const projectId = process.env.POSTHOG_PROJECT_ID;
-  const posthogHost = (process.env.POSTHOG_HOST || "https://us.i.posthog.com").replace(/\/$/, "");
+  const projectId = process.env.POSTHOG_PROJECT_ID || "831885";
+  const posthogHost = (process.env.POSTHOG_HOST || "https://us.posthog.com").replace(/\/$/, "");
 
   if (!supabaseKey || !posthogKey || !projectId) {
-    return json(503, { error: "PostHog analytics is not configured. Set POSTHOG_PERSONAL_API_KEY, POSTHOG_PROJECT_ID and SUPABASE_PUBLISHABLE_KEY in Netlify." });
+    return json(503, { error: "PostHog analytics is not configured. Set POSTHOG_PERSONAL_API_KEY and SUPABASE_PUBLISHABLE_KEY in Netlify. POSTHOG_PROJECT_ID defaults to the verified project 831885; POSTHOG_HOST defaults to the verified US cloud API host." });
   }
   if (!/^\d+$/.test(projectId)) return json(503, { error: "POSTHOG_PROJECT_ID must be the numeric PostHog project ID." });
 
