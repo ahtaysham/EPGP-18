@@ -624,6 +624,38 @@ html[data-theme="dark"] body main details select,
 html[data-theme="dark"] body main details textarea {
   background:#0f1a2c!important;color:#edf3fc!important;border-color:#40516c!important;
 }
+
+/* EPGP-19 calendar grid uses .cell/.dh (not the legacy .day/.dow classes). */
+html[data-theme="dark"] body #grid {
+  background:#111b2d!important;
+  color:#e8eef8!important;
+  border-color:#34445d!important;
+}
+html[data-theme="dark"] body #grid .dh {
+  background:#202d44!important;
+  color:#e2eaf6!important;
+  border-color:#34445d!important;
+}
+html[data-theme="dark"] body #grid .cell {
+  background:#151f32!important;
+  background-color:#151f32!important;
+  color:#e8eef8!important;
+  border-color:#34445d!important;
+}
+html[data-theme="dark"] body #grid .cell[aria-pressed="true"] {
+  background:#263750!important;
+  color:#fff!important;
+  outline:1px solid #d5a84f!important;
+  outline-offset:-2px;
+}
+html[data-theme="dark"] body #grid .cell .chip {
+  background:#263750!important;
+  color:#f0f5fd!important;
+  border:1px solid #405675!important;
+}
+html[data-theme="dark"] body #grid .cell:focus-visible {
+  outline:2px solid #d5a84f!important;
+}
 </style></head><body>
 <div class="shell">
 <aside class="sidebar"><div class="brand"><img class="brand-logo" src="assets/iimk-logo-transparent.png" alt="IIM Kozhikode logo" onerror="this.remove()"><div><b>EPGP-19</b><br><small>Academic Planner</small></div></div>
