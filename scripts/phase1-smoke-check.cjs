@@ -45,6 +45,20 @@ for (const file of ['index.html', 'epgp19.html', 'alumni.html']) {
   if (!/prefers-reduced-motion\s*:\s*reduce/.test(html)) errors.push(file + ': missing reduced-motion support');
   if (!/min-width\s*:\s*560px/.test(html)) errors.push(file + ': missing narrow-screen calendar overflow safeguard');
 }
+
+const authExpectations = {
+  'index.html': ['auth.getSession', 'auth.onAuthStateChange', 'auth.signOut'],
+  'epgp19.html': ['auth.getSession', 'auth.signOut'],
+  'alumni.html': ['auth.getSession', 'auth.signOut']
+};
+for (const [file, tokens] of Object.entries(authExpectations)) {
+  const full = path.join(root, file);
+  if (!fs.existsSync(full)) continue;
+  const html = fs.readFileSync(full, 'utf8');
+  for (const token of tokens) {
+    if (!html.includes(token)) errors.push(file + ': missing authentication lifecycle call ' + token);
+  }
+}
 if (errors.length) {
   console.error('Phase 1 smoke checks failed:\n- ' + errors.join('\n- '));
   process.exit(1);
