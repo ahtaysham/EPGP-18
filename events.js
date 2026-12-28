@@ -74,15 +74,22 @@
     el(box, 'div', 'Events are visible to EPGP-18, EPGP-19 and approved alumni.', 'font-size:.75rem;margin-top:8px;color:#71809a');
     hero.after(box);
     // EPGP-19: show only schedule changes for the signed-in student's section.
-    if (/\/epgp19\.html$/.test(location.pathname)) {
+    // Detect the EPGP-19 dashboard by its section selector, not by a specific URL.
+    // GitHub Pages aliases and nested routes may not end in /epgp19.html.
+    if (document.getElementById('sec')) {
       const renderScheduleChanges = async () => {
         const s = session();
         if (!s?.user?.id) return;
-        const profileRes = await api(`epgp19_profiles?select=section&id=eq.${s.user.id}`);
-        if (!profileRes?.ok) return;
-        const profiles = await profileRes.json();
-        const section = profiles?.[0]?.section;
-        if (!section) return;
+        // Prefer the section currently selected on the dashboard; fall back to the saved profile.
+        const selectedSection = document.getElementById('sec')?.value?.trim().toUpperCase();
+        let section = /^[A-F]$/.test(selectedSection || '') ? selectedSection : '';
+        if (!section) {
+          const profileRes = await api(`epgp19_profiles?select=section&id=eq.${s.user.id}`);
+          if (!profileRes?.ok) return;
+          const profiles = await profileRes.json();
+          section = String(profiles?.[0]?.section || '').trim().toUpperCase();
+        }
+        if (!/^[A-F]$/.test(section)) return;
         const historyRes = await api(`epgp19_schedule_change_history?select=id,action,section,course,faculty,old_data,new_data,changed_at&section=eq.${encodeURIComponent(section)}&order=changed_at.desc&limit=12`);
         if (!historyRes?.ok) return;
         const changes = await historyRes.json();
