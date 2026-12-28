@@ -314,16 +314,16 @@
  <div class="panel"><div class="panelhead"><div><h3>🔥 Most selected courses</h3><div class="sub">Top courses by number of participant enrolments</div></div></div><div id="analyticsCourses" class="tablewrap"></div></div>
  <div class="panel"><div class="panelhead"><div><h3>👥 Cohort participation</h3><div class="sub">Profile completion and course-selection participation</div></div></div><div id="analyticsParticipation"></div></div>
  <div class="panel" id="websiteTrafficPanel">
-  <div class="panelhead"><div><h3>🌐 Website traffic</h3><div class="sub">Page views and estimated unique browsers recorded by the Planner</div></div><button class="btn light small" onclick="loadWebsiteTraffic()">↻ Refresh traffic</button></div>
+  <div class="panelhead"><div><h3>🌐 Website traffic</h3><div class="sub">Website traffic from PostHog product analytics</div></div><button class="btn light small" onclick="loadWebsiteTraffic()">↻ Refresh traffic</button></div>
   <div class="stats" style="grid-template-columns:repeat(4,minmax(0,1fr));margin:0 0 14px">
    <div class="stat"><span class="symbol">👣</span><strong id="trafficPageViews">—</strong><span>Total page views</span></div>
-   <div class="stat"><span class="symbol">👥</span><strong id="trafficUnique">—</strong><span>Unique browsers</span></div>
-   <div class="stat"><span class="symbol">📅</span><strong id="trafficToday">—</strong><span>Today's unique browsers</span></div>
-   <div class="stat"><span class="symbol">🔐</span><strong id="trafficSignedIn">—</strong><span>Signed-in visitors</span></div>
+   <div class="stat"><span class="symbol">👥</span><strong id="trafficUnique">—</strong><span>Unique visitors</span></div>
+   <div class="stat"><span class="symbol">📅</span><strong id="trafficToday">—</strong><span>Today's unique visitors</span></div>
+   <div class="stat"><span class="symbol">🔐</span><strong id="trafficSignedIn">—</strong><span>Identified visitors</span></div>
   </div>
-  <div class="sub" id="trafficUpdated" style="margin-bottom:10px">Traffic tracking is being configured.</div>
+  <div class="sub" id="trafficUpdated" style="margin-bottom:10px">PostHog analytics is being configured.</div>
   <div id="trafficDaily"></div>
-  <div class="task-notice" style="margin-top:12px">A unique browser is counted using a random ID stored in that browser. One person using multiple browsers/devices may be counted more than once. No IP addresses are collected. Historical visits from before tracking was enabled cannot be reconstructed.</div>
+  <div class="task-notice" style="margin-top:12px">Metrics are queried directly from the EPGP-18 PostHog project. Unique visitors are PostHog distinct IDs; identified visitors are distinct IDs linked to a PostHog person. Historical coverage depends on PostHog retention and when page-view tracking was enabled.</div>
  </div>
 </section>
 <section class="view" id="tasksView">
@@ -509,37 +509,30 @@ async function trackPlannerPageView(section){
 }
 async function loadWebsiteTraffic(){
  const put=(id,value)=>{const el=$(id);if(el)el.textContent=value;};
- const host=$('trafficDaily');if(!cloud||!cloudUser){put('trafficUpdated','Administrator sign-in required');return;}
- put('trafficUpdated','Loading website traffic…');
+ const host=$('trafficDaily');
+ if(!cloud||!cloudUser){put('trafficUpdated','Administrator sign-in required');return;}
+ put('trafficUpdated','Loading PostHog analytics…');
  try{
-  // Fetch all matching events in pages; the API may cap a response at 1,000 rows.
-  const pageSize=1000,rows=[];
-  for(let offset=0; ; offset+=pageSize){
-   const {data,error}=await cloud.from('planner_analytics_events')
-    .select('created_at,visitor_id,user_id,section')
-    .eq('event_name','page_view')
-    .order('created_at',{ascending:false})
-    .range(offset,offset+pageSize-1);
-   if(error)throw error;
-   const page=data||[];
-   rows.push(...page);
-   if(page.length<pageSize)break;
-  }
-  const now=new Date(),todayKey=now.toLocaleDateString('en-CA');
-  const unique=new Set(rows.map(x=>x.visitor_id).filter(Boolean));
-  const todayRows=rows.filter(x=>new Date(x.created_at).toLocaleDateString('en-CA')===todayKey);
-  const todayUnique=new Set(todayRows.map(x=>x.visitor_id).filter(Boolean));
-  const signedIn=new Set(rows.map(x=>x.user_id).filter(Boolean));
-  put('trafficPageViews',rows.length.toLocaleString('en-IN'));
-  put('trafficUnique',unique.size.toLocaleString('en-IN'));
-  put('trafficToday',todayUnique.size.toLocaleString('en-IN'));
-  put('trafficSignedIn',signedIn.size.toLocaleString('en-IN'));
+  const {data:{session},error:sessionError}=await cloud.auth.getSession();
+  if(sessionError)throw sessionError;
+  if(!session?.access_token)throw new Error('Your session expired. Please sign in again.');
+  const response=await fetch('/.netlify/functions/posthog-analytics',{method:'GET',headers:{Authorization:'Bearer '+session.access_token,Accept:'application/json'}});
+  const result=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(result.error||('PostHog request failed ('+response.status+')'));
+  if(result.source!=='PostHog')throw new Error('Unexpected analytics source returned.');
+  const fmt=n=>Number(n||0).toLocaleString('en-IN');
+  put('trafficPageViews',fmt(result.page_views));
+  put('trafficUnique',fmt(result.unique_visitors));
+  put('trafficSignedIn',fmt(result.identified_visitors));
+  const today=new Date().toISOString().slice(0,10);
+  const byDay=new Map((result.daily||[]).map(x=>[String(x.day).slice(0,10),x]));
+  put('trafficToday',fmt(byDay.get(today)?.unique_visitors||0));
   const days=[];
-  for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);const key=d.toLocaleDateString('en-CA');const dayRows=rows.filter(x=>new Date(x.created_at).toLocaleDateString('en-CA')===key);days.push({label:d.toLocaleDateString('en-IN',{day:'2-digit',month:'short'}),views:dayRows.length,visitors:new Set(dayRows.map(x=>x.visitor_id).filter(Boolean)).size});}
+  for(let i=6;i>=0;i--){const d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()-i);const key=d.toISOString().slice(0,10),row=byDay.get(key)||{};days.push({label:d.toLocaleDateString('en-IN',{day:'2-digit',month:'short'}),views:Number(row.page_views||0),visitors:Number(row.unique_visitors||0)});}
   const max=Math.max(1,...days.map(d=>d.views));
-  host.innerHTML='<div class="sub" style="font-weight:700;margin:6px 0 10px">Daily page views · last 7 days</div>'+days.map(d=>`<div class="analytics-bar"><span class="analytics-bar-label">${d.label}</span><div class="analytics-bar-track"><div class="analytics-bar-fill" style="width:${d.views/max*100}%"></div></div><span class="analytics-bar-value">${d.views}</span><span class="analytics-bar-value" title="Unique browsers">${d.visitors} users</span></div>`).join('');
-  put('trafficUpdated','Updated '+now.toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'})+' · '+rows.length.toLocaleString('en-IN')+' page-view events loaded');
- }catch(error){console.error('Website traffic analytics error:',error);put('trafficUpdated','Could not load traffic: '+(error.message||error));if(host)host.innerHTML='<div class="analytics-empty">Check the planner_analytics_events table and its administrator SELECT policy.</div>';}
+  if(host)host.innerHTML='<div class="sub" style="font-weight:700;margin:6px 0 10px">Daily PostHog page views · last 7 days</div>'+days.map(d=>'<div class="analytics-bar"><span class="analytics-bar-label">'+d.label+'</span><div class="analytics-bar-track"><div class="analytics-bar-fill" style="width:'+d.views/max*100+'%"></div></div><span class="analytics-bar-value">'+fmt(d.views)+'</span><span class="analytics-bar-value" title="Unique visitors">'+fmt(d.visitors)+' visitors</span></div>').join('');
+  put('trafficUpdated','PostHog · Updated '+new Date(result.fetched_at||Date.now()).toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'}));
+ }catch(error){console.error('PostHog website analytics error:',error);put('trafficUpdated','PostHog analytics unavailable: '+(error.message||error));if(host)host.innerHTML='<div class="analytics-empty">PostHog data could not be loaded. Check the Netlify function configuration and PostHog credentials.</div>';}
 }
 
 function showView(id){document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id===id));document.querySelectorAll('.nav button[data-view]').forEach(x=>x.classList.toggle('active',x.dataset.view===id));const titles={dashboard:'Your Quarter V at a glance',courses:'Explore your Quarter V subjects',calendarView:'My personalised calendar',attendanceView:'My class attendance',events:'Events & academic reminders',tasksView:'Academic Task Manager',analyticsView:'Analytics Dashboard',students:'Student directory'};$('pageTitle').textContent=titles[id];if(id==='calendarView')renderCalendar();if(id==='attendanceView')renderAttendance();if(id==='events')renderEvents();if(id==='tasksView'){loadAcademicTasks();}if(id==='analyticsView'){loadAnalyticsDashboard();loadWebsiteTraffic();}if(id!==lastTrackedView){lastTrackedView=id;trackPlannerPageView(id);}if(id==='students')renderStudents();if(id==='courses')renderCourses();if(id==='community')initCommunity();window.scrollTo(0,0)}
