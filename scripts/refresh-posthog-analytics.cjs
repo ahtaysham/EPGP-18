@@ -33,12 +33,13 @@ async function main() {
     return response.json();
   }
   const after = `timestamp > toDateTime64('${LEGACY_CUTOFF}', 6, 'UTC')`;
-  const [summary,daily,sections,active7,active30]=await Promise.all([
+  const [summary,daily,sections,active7,active30,platforms]=await Promise.all([
     query(`SELECT count(), uniq(distinct_id), uniqIf(person_id, person_id IS NOT NULL) FROM events WHERE event = 'page_view' AND ${after}`),
     query(`SELECT toDate(timestamp), count(), uniq(distinct_id) FROM events WHERE event = 'page_view' AND ${after} GROUP BY toDate(timestamp) ORDER BY toDate(timestamp)`),
     query("SELECT properties.section, count() FROM events WHERE event = 'page_view' AND timestamp >= now() - INTERVAL 30 DAY GROUP BY properties.section ORDER BY count() DESC LIMIT 20"),
     query("SELECT uniq(distinct_id) FROM events WHERE event = 'page_view' AND timestamp >= now() - INTERVAL 7 DAY"),
-    query("SELECT uniq(distinct_id) FROM events WHERE event = 'page_view' AND timestamp >= now() - INTERVAL 30 DAY")
+    query("SELECT uniq(distinct_id) FROM events WHERE event = 'page_view' AND timestamp >= now() - INTERVAL 30 DAY"),
+    query(`SELECT properties.platform, count() FROM events WHERE event = 'page_view' AND ${after} GROUP BY properties.platform ORDER BY count() DESC`)
   ]);
   const row=summary.results?.[0]||[0,0,0],week=active7.results?.[0]||[0],active=active30.results?.[0]||[0];
   const merged=new Map(LEGACY.daily.map(x=>[x.day,{...x,source:'legacy'}]));
@@ -62,7 +63,8 @@ async function main() {
     reconciliation:{legacy_cutoff_utc:LEGACY_CUTOFF,legacy_page_views:LEGACY.page_views,posthog_page_views_after_cutoff:postViews,unique_visitor_method:'Legacy and PostHog visitor IDs are not cross-compatible; lifetime unique visitors are reported from the legacy source only.'},
     page_views:totalViews,unique_visitors:LEGACY.unique_visitors,identified_visitors:LEGACY.identified_visitors,
     active_7d:{unique_visitors:Number(week[0]||0)},active_30d:{unique_visitors:Number(active[0]||0)},
-    daily:allDaily,sections:(sections.results||[]).map(x=>({section:String(x[0]||'Other'),views:Number(x[1]||0)}))
+    daily:allDaily,sections:(sections.results||[]).map(x=>({section:String(x[0]||'Other'),views:Number(x[1]||0)})),
+    platforms:[{platform:'EPGP-18',page_views:LEGACY.page_views,source:'legacy baseline'},...(platforms.results||[]).map(x=>({platform:String(x[0]||'Unclassified'),page_views:Number(x[1]||0),source:'PostHog'}))]
   },null,2));
   console.log(`Reconciled analytics: ${LEGACY.page_views} legacy views + ${postViews} post-cutover PostHog views = ${totalViews} lifetime page views.`);
 }
