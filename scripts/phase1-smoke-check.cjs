@@ -36,6 +36,15 @@ for (const file of ['index.html', 'epgp19.html', 'alumni.html', 'admin.html']) {
     checkScript(source, file + ' inline script ' + count);
   }
 }
+
+for (const file of ['index.html', 'epgp19.html', 'alumni.html']) {
+  const full = path.join(root, file);
+  if (!fs.existsSync(full)) continue;
+  const html = fs.readFileSync(full, 'utf8');
+  if (!/:focus-visible/.test(html)) errors.push(file + ': missing visible keyboard focus styling');
+  if (!/prefers-reduced-motion\s*:\s*reduce/.test(html)) errors.push(file + ': missing reduced-motion support');
+  if (!/min-width\s*:\s*560px/.test(html)) errors.push(file + ': missing narrow-screen calendar overflow safeguard');
+}
 if (errors.length) {
   console.error('Phase 1 smoke checks failed:\n- ' + errors.join('\n- '));
   process.exit(1);
