@@ -10,9 +10,16 @@
   const el = (parent, tag, text = '', css = '') => { const n = document.createElement(tag); n.textContent = text; n.style.cssText = css; parent.append(n); return n; };
   const BTN = 'display:inline-block;margin:8px 8px 0 0;padding:10px 16px;border:0;border-radius:10px;background:#101b35;color:#fff;font:700 .85rem system-ui;cursor:pointer;text-decoration:none';
   const INPUT = 'display:block;width:100%;box-sizing:border-box;margin:4px 0 8px;padding:10px;font:16px system-ui;border:1px solid #ccd3e0;border-radius:10px;background:#fff;color:#17233d';
+  const isDark = () => document.documentElement.getAttribute('data-theme') === 'dark';
   const box = document.createElement('section');
   box.setAttribute('aria-label', 'Upcoming events');
-  box.style.cssText = 'margin:0 0 18px;padding:16px;border-radius:16px;background:#fff;color:#17233d;border:1px solid #d5a84f;overflow-wrap:anywhere';
+  box.className = 'epgp-events-box';
+  const styleEventBox = () => {
+    box.style.cssText = isDark()
+      ? 'margin:0 0 18px;padding:16px;border-radius:16px;background:#151f32;color:#e8eef8;border:1px solid #52617a;overflow-wrap:anywhere'
+      : 'margin:0 0 18px;padding:16px;border-radius:16px;background:#fff;color:#17233d;border:1px solid #d5a84f;overflow-wrap:anywhere';
+  };
+  styleEventBox();
   let admin = false;
 
   function form(row, host) {
@@ -51,10 +58,10 @@
     if (!rows.length) el(box, 'div', 'No upcoming events yet.');
     let host;
     rows.forEach(r => {
-      const item = el(box, 'div', '', 'margin-top:12px;padding-top:10px;border-top:1px solid #e7ebf3');
+      const item = el(box, 'div', '', `margin-top:12px;padding-top:10px;border-top:1px solid ${isDark() ? '#34445d' : '#e7ebf3'};color:${isDark() ? '#e8eef8' : '#17233d'}`);
       el(item, 'b', r.title);
       if (r.event_when) el(item, 'div', '🗓️ ' + r.event_when, 'margin:4px 0');
-      if (r.details) el(item, 'div', r.details, 'font-size:.9rem;line-height:1.5');
+      if (r.details) el(item, 'div', r.details, `font-size:.9rem;line-height:1.5;color:${isDark() ? '#d5deeb' : '#17233d'}`);
       if (r.link?.startsWith('https://')) { const a = el(item, 'a', 'Open link', BTN); a.href = r.link; a.target = '_blank'; a.rel = 'noopener'; }
       if (preview || !(admin || r.owner === s.user.id)) return;
       const edit = el(item, 'button', 'Edit', BTN), del = el(item, 'button', 'Delete', BTN + ';background:#8c2020');
@@ -71,7 +78,7 @@
     add.type = 'button';
     host = el(box, 'div');
     add.onclick = () => form(null, host);
-    el(box, 'div', 'Events are visible to EPGP-18, EPGP-19 and approved alumni.', 'font-size:.75rem;margin-top:8px;color:#71809a');
+    el(box, 'div', 'Events are visible to EPGP-18, EPGP-19 and approved alumni.', `font-size:.75rem;margin-top:8px;color:${isDark() ? '#aebbd0' : '#71809a'}`);
     hero.after(box);
     // EPGP-19: show only schedule changes for the signed-in student's section.
     // Detect the EPGP-19 dashboard by its section selector, not by a specific URL.
@@ -98,7 +105,10 @@
           notices = document.createElement('section');
           notices.id = 'epgp19DashboardNotices';
           notices.setAttribute('aria-label', 'Section schedule changes');
-          notices.style.cssText = 'margin:0 0 18px;padding:16px;border-radius:16px;background:#fff;color:#17233d;border:1px solid #d5a84f;overflow-wrap:anywhere';
+          notices.className = 'epgp-schedule-notices';
+          notices.style.cssText = isDark()
+            ? 'margin:0 0 18px;padding:16px;border-radius:16px;background:#151f32;color:#e8eef8;border:1px solid #52617a;overflow-wrap:anywhere'
+            : 'margin:0 0 18px;padding:16px;border-radius:16px;background:#fff;color:#17233d;border:1px solid #d5a84f;overflow-wrap:anywhere';
           box.after(notices);
         }
         notices.replaceChildren();
@@ -117,22 +127,24 @@
         changes.forEach(change => {
           const old = change.old_data || {}, next = change.new_data || {};
           const item = document.createElement('article');
-          item.style.cssText = 'margin:9px 0 0;padding:11px;border:1px solid #e7ebf3;border-radius:11px;background:#fffdf7';
+          item.style.cssText = isDark()
+            ? 'margin:9px 0 0;padding:11px;border:1px solid #34445d;border-radius:11px;background:#1b2940;color:#e8eef8'
+            : 'margin:9px 0 0;padding:11px;border:1px solid #e7ebf3;border-radius:11px;background:#fffdf7;color:#17233d';
           const title = document.createElement('strong');
           const action = change.action === 'added' ? 'New class added' : change.action === 'deleted' ? 'Class cancelled' : 'Class rescheduled';
           title.textContent = `${change.action === 'deleted' ? '❌' : change.action === 'added' ? '🆕' : '🗓️'} ${action}: ${change.course || next.course || old.course || 'Class'}`;
           title.style.cssText = 'display:block;font-size:.88rem';
           const faculty = document.createElement('p');
           faculty.textContent = `Faculty: ${change.faculty || next.faculty || old.faculty || 'To be confirmed'}`;
-          faculty.style.cssText = 'margin:5px 0;font-size:.8rem;color:#52617a';
+          faculty.style.cssText = `margin:5px 0;font-size:.8rem;color:${isDark() ? '#c1ccdc' : '#52617a'}`;
           const detail = document.createElement('p');
-          detail.style.cssText = 'margin:4px 0;font-size:.8rem;line-height:1.45;color:#52617a';
+          detail.style.cssText = `margin:4px 0;font-size:.8rem;line-height:1.45;color:${isDark() ? '#c1ccdc' : '#52617a'}`;
           if (change.action === 'added') detail.textContent = `Scheduled: ${fmt(next.class_date,next.start_time ? next.start_time + (next.end_time ? '–' + next.end_time : '') : '')}`;
           else if (change.action === 'deleted') detail.textContent = `Cancelled class: ${fmt(old.class_date,old.start_time ? old.start_time + (old.end_time ? '–' + old.end_time : '') : '')}`;
           else detail.textContent = `From: ${fmt(old.class_date,old.start_time ? old.start_time + (old.end_time ? '–' + old.end_time : '') : '')}  →  To: ${fmt(next.class_date,next.start_time ? next.start_time + (next.end_time ? '–' + next.end_time : '') : '')}`;
           const meta = document.createElement('small');
           meta.textContent = `Updated ${new Date(change.changed_at).toLocaleString()}`;
-          meta.style.cssText = 'font-size:.68rem;color:#71809a';
+          meta.style.cssText = `font-size:.68rem;color:${isDark() ? '#9eacc1' : '#71809a'}`;
           item.append(title,faculty,detail,meta); notices.append(item);
         });
       };
