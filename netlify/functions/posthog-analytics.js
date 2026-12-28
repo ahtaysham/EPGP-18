@@ -11,15 +11,15 @@ const LEGACY = {
 };
 exports.handler = async (event) => {
   if (event.httpMethod !== "GET") return json(405, { error: "Method not allowed" });
-  const token = (event.headers.authorization || event.headers.Authorization || "").replace(/^Bearer\\s+/i, "");
+  const token = (event.headers.authorization || event.headers.Authorization || "").replace(/^Bearer\s+/i, "");
   if (!token) return json(401, { error: "Sign-in required" });
   const supabaseUrl = process.env.SUPABASE_URL || "https://wkouqhuxuvifkobtzgak.supabase.co";
   const supabaseKey = process.env.SUPABASE_PUBLISHABLE_KEY;
   const posthogKey = process.env.POSTHOG_PERSONAL_API_KEY;
   const projectId = process.env.POSTHOG_PROJECT_ID || "831885";
-  const posthogHost = (process.env.POSTHOG_HOST || "https://us.posthog.com").replace(/\\/$/, "");
+  const posthogHost = (process.env.POSTHOG_HOST || "https://us.posthog.com").replace(/\/$/, "");
   if (!supabaseKey || !posthogKey) return json(503, {error:"Analytics backend is not configured."});
-  if (!/^\\d+$/.test(projectId)) return json(503, {error:"PostHog project ID must be numeric."});
+  if (!/^\d+$/.test(projectId)) return json(503, {error:"PostHog project ID must be numeric."});
   try {
     const auth = await fetch(supabaseUrl + "/auth/v1/user", {headers:{apikey:supabaseKey,Authorization:"Bearer "+token}});
     if (!auth.ok) return json(401,{error:"Your session is invalid or expired. Please sign in again."});
