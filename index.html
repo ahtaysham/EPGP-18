@@ -236,6 +236,31 @@ html[data-theme="dark"] body #community .pill{background:#263754!important;color
 @media(max-width:430px){.new-year-art{display:none}.new-year-hero{padding:20px 16px}.countdown-units{gap:6px}.countdown-unit{min-width:calc(25% - 5px);padding:7px 4px}.countdown-unit strong{font-size:19px}.countdown-unit small{font-size:8px}}
 @media(prefers-reduced-motion:reduce){.new-year-hero:before{display:none}}
 </style>
+
+<style id="epgp-new-year-theme-contrast-fix">
+/* Keep the New Year banner consistent across every Planner view and theme mode. */
+html body .new-year-hero{
+  background-color:#142344!important;
+  background-image:radial-gradient(circle at 82% 45%,#2d5487 0%,#1b3762 35%,#101b35 78%)!important;
+  color:#fff!important;
+  border-color:#d5a84f!important;
+}
+html body .new-year-hero .new-year-kicker,
+html body .new-year-hero .countdown-intro{color:#f4d58b!important}
+html body .new-year-hero h2{color:#fff!important;text-shadow:0 1px 2px #07152b80}
+html body .new-year-hero .new-year-lead{color:#e4ebf7!important}
+html body .new-year-hero .countdown-timezone{color:#d5e0f2!important}
+html body .new-year-hero .countdown-unit{background:linear-gradient(180deg,#07152b 0%,#142b4c 100%)!important;border-color:#e6c47799!important}
+html body .new-year-hero .countdown-unit strong{color:#f8d98e!important}
+html body .new-year-hero .countdown-unit small{color:#e8edf7!important}
+html body .new-year-hero .new-year-greeting{background:#ffffff12!important;border-color:#d5a84f!important}
+html body .new-year-hero .new-year-greeting strong{color:#f5d993!important}
+html body .new-year-hero .new-year-greeting p{color:#e7edf7!important}
+html body .new-year-hero .ny-year,
+html body .new-year-hero .ny-spark,
+html body .new-year-hero .ny-firework{color:#f4d58b!important}
+@media(prefers-contrast:more){html body .new-year-hero{border:2px solid #f8d98e!important}}
+</style>
 </head><body>
 <div class="shell">
 <aside class="sidebar"><div class="brand"><img class="brand-logo" src="assets/iimk-logo-transparent.png" alt="IIM Kozhikode logo"><div><b>EPGP18 BATCH</b><small>IIM Kozhikode · Quarter V</small></div></div>
