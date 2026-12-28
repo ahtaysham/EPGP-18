@@ -261,6 +261,20 @@ html body .new-year-hero .ny-spark,
 html body .new-year-hero .ny-firework{color:#f4d58b!important}
 @media(prefers-contrast:more){html body .new-year-hero{border:2px solid #f8d98e!important}}
 </style>
+
+<style id="epgp-new-year-countdown-mobile-alignment">
+/* Prevent the countdown row from being squeezed by the decorative year artwork. */
+@media(max-width:700px){
+  html body .new-year-hero{display:flex!important;flex-direction:column!important;align-items:stretch!important;justify-content:flex-start!important;gap:14px!important;padding:22px 20px!important;min-width:0!important;}
+  html body .new-year-hero .new-year-copy{display:block!important;flex:1 1 auto!important;width:100%!important;max-width:none!important;min-width:0!important;margin:0!important;padding:0!important;}
+  html body .new-year-hero .countdown-units{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:7px!important;width:100%!important;max-width:520px!important;margin:12px 0 0!important;}
+  html body .new-year-hero .countdown-unit{display:block!important;width:auto!important;min-width:0!important;max-width:none!important;padding:10px 4px!important;text-align:center!important;}
+  html body .new-year-hero .countdown-unit strong{display:block!important;font-size:clamp(18px,4.8vw,27px)!important;white-space:nowrap!important;}
+  html body .new-year-hero .countdown-unit small{display:block!important;font-size:clamp(7px,1.8vw,9px)!important;letter-spacing:.5px!important;white-space:normal!important;}
+  html body .new-year-hero .new-year-art{display:none!important;}
+}
+@media(max-width:360px){html body .new-year-hero{padding:18px 12px!important}html body .new-year-hero .countdown-units{gap:4px!important}}
+</style>
 </head><body>
 <div class="shell">
 <aside class="sidebar"><div class="brand"><img class="brand-logo" src="assets/iimk-logo-transparent.png" alt="IIM Kozhikode logo"><div><b>EPGP18 BATCH</b><small>IIM Kozhikode · Quarter V</small></div></div>
