@@ -2,7 +2,15 @@
 (() => {
   const URL_ = 'https://wkouqhuxuvifkobtzgak.supabase.co', PK = 'sb_publishable_wwfhNwec0dW_f7pPHlAthw_tbtfNJZg';
   const preview = new URLSearchParams(location.search).has('as');
-  const session = () => { try { return JSON.parse(localStorage.getItem(Object.keys(localStorage).find(k => /^sb-.+-auth-token$/.test(k)))); } catch { return null; } };
+  // Use this app's known Supabase project key; never borrow a session from another connected project.
+  const AUTH_STORAGE_KEY = 'sb-wkouqhuxuvifkobtzgak-auth-token';
+  const session = () => {
+    try {
+      const value = localStorage.getItem(AUTH_STORAGE_KEY);
+      const parsed = value ? JSON.parse(value) : null;
+      return parsed && typeof parsed === 'object' && parsed.user?.id && parsed.access_token ? parsed : null;
+    } catch { return null; }
+  };
   const api = (path, method = 'GET', body) => {
     const s = session();
     return fetch(`${URL_}/rest/v1/${path}`, { method, body: body && JSON.stringify(body), headers: { apikey: PK, Authorization: `Bearer ${s?.access_token}`, 'Content-Type': 'application/json', Prefer: 'return=representation' } }).catch(() => null);
