@@ -25,3 +25,6 @@ Email OTP provider configuration and the allowed redirect URLs must be configure
 
 ## Privacy
 Only signed-in cohort users can use the cohort directory under the configured RLS policies. Professional fields are optional: blank fields remain undisclosed. Mobile numbers are stored in `private_contacts`, which should retain owner-only RLS policies. Do not put a Supabase service-role key in this static frontend.
+
+
+<!-- Trigger PostHog analytics refresh after repository configuration -->
