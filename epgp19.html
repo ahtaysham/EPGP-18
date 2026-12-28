@@ -227,6 +227,28 @@ html[data-theme="dark"] body #community .pill{background:#263754!important;color
 @media(max-width:700px){.new-year-hero{min-height:0;padding:22px 19px;gap:5px}.new-year-art{flex-basis:105px;height:130px}.ny-year{font-size:37px;letter-spacing:-2px}.ny-orbit{width:100px;height:100px}.orbit-two{width:130px;height:130px}.ny-spark{font-size:15px}.ny-firework{font-size:20px}.countdown-unit{min-width:56px;padding:7px 8px}.countdown-unit strong{font-size:20px}}
 @media(max-width:430px){.new-year-art{display:none}.new-year-hero{padding:20px 16px}.countdown-units{gap:6px}.countdown-unit{min-width:calc(25% - 5px);padding:7px 4px}.countdown-unit strong{font-size:19px}.countdown-unit small{font-size:8px}}
 @media(prefers-reduced-motion:reduce){.new-year-hero:before{display:none}}
+
+/* Dark-mode contrast fixes for dashboard schedule cards and shared notices. */
+html[data-theme="dark"] body #list article,
+html[data-theme="dark"] body #list article :is(b,div,span,small,p){
+  background:#151f32!important;
+  color:#e8eef8!important;
+  border-color:#34445d!important;
+}
+html[data-theme="dark"] body #list article{
+  border:1px solid #34445d!important;
+  border-radius:12px!important;
+  padding:13px!important;
+  margin:0 0 10px!important;
+}
+html[data-theme="dark"] body #list article div{color:#c1ccdc!important}
+html[data-theme="dark"] body #list article button{background:#263650!important;color:#edf3fc!important}
+html[data-theme="dark"] body .epgp-events-box,
+html[data-theme="dark"] body .epgp-schedule-notices{background:#151f32!important;color:#e8eef8!important}
+html[data-theme="dark"] body .epgp-events-box :is(h3,b,p,div,label),
+html[data-theme="dark"] body .epgp-schedule-notices :is(h3,strong,p,small,div){color:inherit}
+html[data-theme="dark"] body .epgp-events-box a,
+html[data-theme="dark"] body .epgp-events-box button{color:#fff!important}
 </style><style>
 #epChatFab{position:fixed;right:18px;bottom:22px;z-index:9998;background:#101b35;color:white;border:0;border-radius:30px;padding:14px 20px;font-weight:700;box-shadow:0 5px 20px #0004}
 #epChatPanel{display:none;position:fixed;z-index:9999;right:12px;bottom:82px;width:min(390px,calc(100vw - 24px));height:min(600px,calc(100dvh - 115px));background:white;border:1px solid #ddd;border-radius:18px;box-shadow:0 12px 40px #0004;overflow:hidden;color:#17233d;font:14px Arial,sans-serif}
