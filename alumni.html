@@ -510,7 +510,43 @@ html[data-theme="dark"] body #why select {
 html[data-theme="dark"] body .panel button:not(.btn),
 html[data-theme="dark"] body #why button:not(.btn) {color:#edf3fc;}
 </style>
-</head><body>
+<style id="epgp-dark-dashboard-card-contrast">
+/* The legacy shared article/details rule sets white backgrounds after the theme stylesheet.
+   Override it explicitly in dark mode, including dashboard event and class list cards. */
+html[data-theme="dark"] body main article,
+html[data-theme="dark"] body main details,
+html[data-theme="dark"] body main section#list article,
+html[data-theme="dark"] body main #dashboardPlannerNotifications,
+html[data-theme="dark"] body main #dashboardPlannerNotifications article,
+html[data-theme="dark"] body main #dashboardPlannerNotifications details {
+  background:#151f32!important;
+  background-color:#151f32!important;
+  background-image:none!important;
+  color:#e8eef8!important;
+  border-color:#34445d!important;
+  box-shadow:0 8px 24px rgba(0,0,0,.2)!important;
+}
+html[data-theme="dark"] body main article :is(h1,h2,h3,h4,h5,h6,p,span,div,label,strong,b,em,small,li,dt,dd),
+html[data-theme="dark"] body main details :is(h1,h2,h3,h4,h5,h6,p,span,div,label,strong,b,em,small,li,dt,dd),
+html[data-theme="dark"] body main #dashboardPlannerNotifications :is(h1,h2,h3,h4,h5,h6,p,span,div,label,strong,b,em,small,li,dt,dd) {
+  color:#e8eef8!important;
+}
+html[data-theme="dark"] body main article :is(.muted,.sub,.hint,.help-text,.description,.meta,.caption),
+html[data-theme="dark"] body main details :is(.muted,.sub,.hint,.help-text,.description,.meta,.caption),
+html[data-theme="dark"] body main #dashboardPlannerNotifications :is(.muted,.sub,.hint,.help-text,.description,.meta,.caption) {
+  color:#aebbd0!important;
+}
+html[data-theme="dark"] body main article a:not(.btn),
+html[data-theme="dark"] body main details a:not(.btn) {color:#9fc4ff!important}
+html[data-theme="dark"] body main article input,
+html[data-theme="dark"] body main article select,
+html[data-theme="dark"] body main article textarea,
+html[data-theme="dark"] body main details input,
+html[data-theme="dark"] body main details select,
+html[data-theme="dark"] body main details textarea {
+  background:#0f1a2c!important;color:#edf3fc!important;border-color:#40516c!important;
+}
+</style></head><body>
 <div class="shell">
 <aside class="sidebar"><div class="brand"><img class="brand-logo" src="assets/iimk-logo-transparent.png" alt="IIM Kozhikode logo" onerror="this.remove()"><div><b>EPGP</b><br><small>Alumni Portal</small></div></div>
 <nav class="nav" id="tiles" aria-label="Alumni sections"><div class="navlabel">HOME</div><button type="button" onclick="location.href='alumni.html'" aria-label="Alumni Home"><span class="ico">▦</span><span class="navtxt">Alumni Home</span></button><div class="navlabel">COMMUNITY</div><button type="button" onclick="location.href='directory.html'" aria-label="EPGP Directory"><span class="ico">🌍</span><span class="navtxt">EPGP Directory</span></button><div class="navlabel">ACCOUNT</div><button type="button" id="out" aria-label="Sign out" hidden><span class="ico">↩</span><span class="navtxt">Sign out</span></button></nav></aside>
