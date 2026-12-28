@@ -471,6 +471,44 @@ html[data-theme="dark"] body :is(.sub,.eyebrow,.sidefoot,.navlabel){color:#aebbd
 html[data-theme="dark"] body input,html[data-theme="dark"] body textarea,html[data-theme="dark"] body select{background:#111d30;color:#edf3fc;border-color:#40516c}
 html[data-theme="dark"] body .btn.light,html[data-theme="dark"] body .btn.outline{background:#263650;color:#edf3fc;border-color:#40516c}
 @media(prefers-reduced-motion:reduce){.theme-track,.theme-knob{transition:none}}
+
+/* Dark-mode contrast repair: keep text and surfaces in sync across dashboard cards. */
+html[data-theme="dark"] body .panel,
+html[data-theme="dark"] body .stat,
+html[data-theme="dark"] body .profile,
+html[data-theme="dark"] body #why article,
+html[data-theme="dark"] body .field,
+html[data-theme="dark"] body .modal,
+html[data-theme="dark"] body .roster-card,
+html[data-theme="dark"] body .task-stat,
+html[data-theme="dark"] body .att-summary,
+html[data-theme="dark"] body .course-choice {
+  background-color:#151f32 !important;
+  color:#e8eef8 !important;
+  border-color:#34445d !important;
+}
+html[data-theme="dark"] body .panel :is(h1,h2,h3,h4,h5,p,span,div,li,label,strong,b,small,td,th),
+html[data-theme="dark"] body .stat :is(h1,h2,h3,h4,p,span,div,small),
+html[data-theme="dark"] body #why article :is(h1,h2,h3,h4,p,span,div,li,label,strong,b,small) {
+  color:#e8eef8 !important;
+}
+html[data-theme="dark"] body .panel :is(.sub,.muted,.eyebrow,.caption),
+html[data-theme="dark"] body .stat :is(.sub,.muted),
+html[data-theme="dark"] body #why article :is(.sub,.muted) {
+  color:#aebbd0 !important;
+}
+html[data-theme="dark"] body .panel a:not(.btn),
+html[data-theme="dark"] body #why article a {color:#9fc4ff !important;}
+html[data-theme="dark"] body .panel input,
+html[data-theme="dark"] body .panel textarea,
+html[data-theme="dark"] body .panel select,
+html[data-theme="dark"] body #why input,
+html[data-theme="dark"] body #why textarea,
+html[data-theme="dark"] body #why select {
+  background:#0f1a2c !important;color:#edf3fc !important;border-color:#40516c !important;
+}
+html[data-theme="dark"] body .panel button:not(.btn),
+html[data-theme="dark"] body #why button:not(.btn) {color:#edf3fc;}
 </style>
 </head><body>
 <div class="shell">
