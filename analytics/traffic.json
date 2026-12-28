@@ -1,0 +1,10 @@
+{
+  "configured": false,
+  "source": "PostHog",
+  "message": "Add POSTHOG_PERSONAL_API_KEY repository secret to enable live reporting.",
+  "page_views": 1353,
+  "unique_visitors": 81,
+  "identified_visitors": 34,
+  "daily": [],
+  "sections": []
+}
