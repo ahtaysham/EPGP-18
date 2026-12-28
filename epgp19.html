@@ -249,6 +249,26 @@ html[data-theme="dark"] body .epgp-events-box :is(h3,b,p,div,label),
 html[data-theme="dark"] body .epgp-schedule-notices :is(h3,strong,p,small,div){color:inherit}
 html[data-theme="dark"] body .epgp-events-box a,
 html[data-theme="dark"] body .epgp-events-box button{color:#fff!important}
+
+/* Phase 1: consistent keyboard focus, reduced motion and mobile calendar usability. */
+:where(a,button,input,select,textarea,[tabindex]):focus-visible {
+  outline: 3px solid #d5a84f !important;
+  outline-offset: 2px !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,*::before,*::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}
+@media (max-width: 600px) {
+  .panel:has(.calgrid) { overflow-x: auto; }
+  .calgrid { min-width: 560px; }
+  .calendarhead { align-items: flex-start; }
+  .calendarhead .row { flex-wrap: wrap; }
+}
 </style><style>
 #epChatFab{position:fixed;right:18px;bottom:22px;z-index:9998;background:#101b35;color:white;border:0;border-radius:30px;padding:14px 20px;font-weight:700;box-shadow:0 5px 20px #0004}
 #epChatPanel{display:none;position:fixed;z-index:9999;right:12px;bottom:82px;width:min(390px,calc(100vw - 24px));height:min(600px,calc(100dvh - 115px));background:white;border:1px solid #ddd;border-radius:18px;box-shadow:0 12px 40px #0004;overflow:hidden;color:#17233d;font:14px Arial,sans-serif}
