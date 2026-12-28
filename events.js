@@ -15,11 +15,29 @@
   box.setAttribute('aria-label', 'Upcoming events');
   box.className = 'epgp-events-box';
   const styleEventBox = () => {
-    box.style.cssText = isDark()
+    const dark = isDark();
+    box.style.cssText = dark
       ? 'margin:0 0 18px;padding:16px;border-radius:16px;background:#151f32;color:#e8eef8;border:1px solid #52617a;overflow-wrap:anywhere'
       : 'margin:0 0 18px;padding:16px;border-radius:16px;background:#fff;color:#17233d;border:1px solid #d5a84f;overflow-wrap:anywhere';
+    box.style.setProperty('background-color', dark ? '#151f32' : '#fff', 'important');
+    box.style.setProperty('color', dark ? '#e8eef8' : '#17233d', 'important');
+    box.style.setProperty('border-color', dark ? '#52617a' : '#d5a84f', 'important');
+    box.querySelectorAll('h3,b,p,div,label,small').forEach(node => {
+      node.style.setProperty('color', dark ? '#e8eef8' : '#17233d', 'important');
+    });
+    box.querySelectorAll('a,button').forEach(node => {
+      node.style.setProperty('color', '#fff', 'important');
+    });
+    box.querySelectorAll('input,textarea').forEach(node => {
+      node.style.setProperty('background', dark ? '#0f1a2c' : '#fff', 'important');
+      node.style.setProperty('color', dark ? '#edf3fc' : '#17233d', 'important');
+      node.style.setProperty('border-color', dark ? '#40516c' : '#ccd3e0', 'important');
+    });
   };
   styleEventBox();
+  // Reapply styles whenever the shared theme toggle changes, including after content rerenders.
+  const themeObserver = new MutationObserver(() => styleEventBox());
+  themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
   let admin = false;
 
   function form(row, host) {
@@ -80,6 +98,7 @@
     add.onclick = () => form(null, host);
     el(box, 'div', 'Events are visible to EPGP-18, EPGP-19 and approved alumni.', `font-size:.75rem;margin-top:8px;color:${isDark() ? '#aebbd0' : '#71809a'}`);
     hero.after(box);
+    styleEventBox();
     // EPGP-19: show only schedule changes for the signed-in student's section.
     // Detect the EPGP-19 dashboard by its section selector, not by a specific URL.
     // GitHub Pages aliases and nested routes may not end in /epgp19.html.
