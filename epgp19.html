@@ -537,6 +537,32 @@ html[data-theme="dark"] body #why select {
 }
 html[data-theme="dark"] body .panel button:not(.btn),
 html[data-theme="dark"] body #why button:not(.btn) {color:#edf3fc;}
+
+/* EPGP-19 dynamic notices are rendered by events.js with inline light-mode styles.
+   Override those runtime-created nodes when the shared theme is dark. */
+html[data-theme="dark"] body .epgp-events-box,
+html[data-theme="dark"] body #epgp19DashboardNotices {
+  background:#151f32!important;
+  color:#edf3fc!important;
+  border-color:#52617a!important;
+}
+html[data-theme="dark"] body .epgp-events-box :is(h1,h2,h3,h4,h5,p,span,div,label,strong,b,small,a),
+html[data-theme="dark"] body #epgp19DashboardNotices :is(h1,h2,h3,h4,h5,p,span,div,label,strong,b,small,a) {
+  color:#edf3fc!important;
+}
+html[data-theme="dark"] body .epgp-events-box article,
+html[data-theme="dark"] body #epgp19DashboardNotices article {
+  background:#1b2940!important;
+  color:#edf3fc!important;
+  border-color:#40516c!important;
+}
+html[data-theme="dark"] body .epgp-events-box article :is(h1,h2,h3,h4,h5,p,span,div,label,strong,b,small),
+html[data-theme="dark"] body #epgp19DashboardNotices article :is(h1,h2,h3,h4,h5,p,span,div,label,strong,b,small) {
+  color:#dce6f5!important;
+}
+html[data-theme="dark"] body .epgp-events-box button {
+  color:#fff!important;
+}
 </style>
 </head><body>
 <div class="shell">
