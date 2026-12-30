@@ -55,8 +55,8 @@ if (/Object\.keys\(localStorage\)\.find\(k\s*=>\s*\/\^sb-/.test(eventsSource)) {
 }
 
 const plannerHtml = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
-if (!/done\.filter\(r\s*=>\s*attendanceStatus\(r\)\s*===\s*'Present'\)\.length/.test(plannerHtml) || !/Math\.round\(p\s*\/\s*done\.length\s*\*\s*100\)/.test(plannerHtml)) {
-  errors.push('index.html: attendance percentage must use attended sessions divided by conducted sessions, excluding future classes');
+if (!/rows\.filter\(r\s*=>\s*attendanceStatus\(r\)\s*===\s*'Present'\)\.length/.test(plannerHtml) || !/Math\.round\(p\s*\/\s*rows\.length\s*\*\s*100\)/.test(plannerHtml)) {
+  errors.push('index.html: attendance percentage must use attended sessions divided by total scheduled classes for each course');
 }
 
 const authExpectations = {
