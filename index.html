@@ -1815,7 +1815,15 @@ function formatPlannerNotificationMessage(message){
 }
 function renderPlannerNotifications(){
  const host=$('studentPlannerNotifications');
- const visible=plannerNotifications.filter(n=>n.published&&!n.deleted_at);
+ const visible=plannerNotifications.filter(n=>n.published&&!n.deleted_at).sort((a,b)=>{
+  const scheduleA=String(a.category||'').toLowerCase()==='schedule',scheduleB=String(b.category||'').toLowerCase()==='schedule';
+  if(scheduleA!==scheduleB)return scheduleA?-1:1;
+  if(scheduleA&&scheduleB){
+   const revisedDate=message=>{const raw=String(message??'').replace(/\\n/g,' ');const m=raw.match(/\\b(?:to|on)\\s+(\\d{1,2}\\s+[A-Za-z]+\\s+\\d{4})\\b/i);if(!m)return Number.MAX_SAFE_INTEGER;const d=new Date(m[1]+' 00:00:00');return Number.isNaN(d.getTime())?Number.MAX_SAFE_INTEGER:d.getTime();};
+   const da=revisedDate(a.message),db=revisedDate(b.message);if(da!==db)return da-db;
+  }
+  return new Date(b.created_at||0).getTime()-new Date(a.created_at||0).getTime();
+ });
  if(host&&visible.length){notificationListViewsThisSession++;trackPostHog('notification_list_viewed',{visible_count:visible.length});const counter=$('commListViews');if(counter)counter.textContent=String(notificationListViewsThisSession);}
  const renderCard=(n,compact=false)=>`<article class="panel planner-notice-card" style="margin:0 0 12px;border-left:4px solid ${n.category==='schedule'?'#d5a84f':'#3977c9'}"><div class="row" style="justify-content:space-between;gap:8px"><strong>${plannerEsc(n.title)}</strong><span class="pill">${plannerEsc(n.category||'announcement')}</span></div><div class="planner-notice-message">${formatPlannerNotificationMessage(n.message)}</div><div class="sub" style="margin-top:9px">${n.created_at?new Date(n.created_at).toLocaleString('en-IN'):''}</div></article>`;
  if(host)host.innerHTML=visible.map(n=>renderCard(n)).join('')||'<div class="empty">No published notifications at the moment.</div>';
