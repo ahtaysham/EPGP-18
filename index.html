@@ -1674,7 +1674,9 @@ async function loadCohortDirectory(){
  if(pErr){$('cloudRoster').innerHTML=`<div class="empty">${pErr.message}</div>`;return}
  const {data:enrollments,error:eErr}=await cloud.from('course_enrollments').select('user_id,course_id,track,course_code,course_name');
  if(eErr){$('cloudRoster').innerHTML=`<div class="empty">${eErr.message}</div>`;return}
- cloudProfiles=profiles||[];cloudEnrollmentsAll=enrollments||[];
+ const {data:importedRoster,error:rErr}=await cloud.from('course_roster_imports').select('course_id,track,course_code,course_name,roll_number,full_name').eq('course_id','3|EIS-001|Artificial Intelligence for Business').order('full_name');
+ if(rErr){$('cloudRoster').innerHTML=`<div class="empty">Could not load imported course roster: ${rErr.message}</div>`;return}
+ cloudProfiles=profiles||[];cloudEnrollmentsAll=enrollments||[];cloudImportedRoster=importedRoster||[];
  $('cloudStudents').textContent=cloudProfiles.length;$('cloudEnrollments').textContent=cloudEnrollmentsAll.length;
  const old=$('rosterCourse').value;
  $('rosterCourse').innerHTML='<option value="all">All subjects</option>'+courseMeta.map(c=>`<option value="${courseId(c)}">${c.course} · Track ${c.track}</option>`).join('');
@@ -1682,11 +1684,16 @@ async function loadCohortDirectory(){
  renderCloudRoster();
 }
 let cloudEnrollmentsAll=[];
+let cloudImportedRoster=[];
 function renderCloudRoster(){
  if(!cloudUser){$('cloudRoster').innerHTML='<div class="empty">Sign in to view classmates.</div>';return}
  const tr=$('rosterTrack').value,co=$('rosterCourse').value,q=$('rosterSearch').value.toLowerCase();
  const byId=new Map(cloudProfiles.map(p=>[p.id,p]));
  let rows=cloudEnrollmentsAll.filter(e=>(tr==='all'||String(e.track)===tr)&&(co==='all'||e.course_id===co)).map(e=>({e,p:byId.get(e.user_id)})).filter(x=>x.p&&(`${x.p.full_name} ${x.p.roll_number} ${x.p.city} ${x.p.centre}`.toLowerCase().includes(q)));
+ if(co==='3|EIS-001|Artificial Intelligence for Business'){
+  const present=new Set(rows.map(x=>String(x.p?.roll_number||'').trim().toUpperCase()));
+  for(const e of cloudImportedRoster){if(tr!=='all'&&String(e.track)!==tr)continue;const roll=String(e.roll_number||'').trim().toUpperCase();if(present.has(roll))continue;const p=cloudProfiles.find(x=>String(x.roll_number||'').trim().toUpperCase()===roll)||{id:'imported:'+e.roll_number,full_name:e.full_name,roll_number:e.roll_number};if(`${p.full_name} ${p.roll_number} ${p.city||''} ${p.centre||''}`.toLowerCase().includes(q)){rows.push({p,e});present.add(roll);}}
+ }
  if(co==='all'&&tr==='all'){rows=cloudProfiles.filter(p=>`${p.full_name} ${p.roll_number} ${p.city} ${p.centre}`.toLowerCase().includes(q)).map(p=>({p,e:null}))}
  $('cloudRoster').innerHTML=rows.map(({p,e})=>{
   const name=escHtml(p.full_name||'Student'),roll=escHtml(p.roll_number||'');
